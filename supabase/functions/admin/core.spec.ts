@@ -1,8 +1,9 @@
 // The admin commands against accounts kept in memory. No network.
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ACCOUNT_EMAIL_DOMAIN } from '../../../src/domain/account/account'
 import { ADMIN_REFUSALS, type ShopList, type ShopSummary } from '../../../src/domain/account/shops'
-import { handleAdmin, type AdminDeps, type AuthUser, type Reply, type ShopStats } from './core'
+import { handleAdmin, SHOP_LIMITS, type AdminDeps, type AuthUser, type Reply, type ShopStats } from './core'
 
 const NOW = Date.UTC(2026, 5, 1)
 // Ids are UUIDs, as the auth service gives them.
@@ -35,7 +36,14 @@ const world = () => {
   ]
   const passwords = new Map(users.map((u) => [u.id, 'mat-khau-cu']))
   const stats: ShopStats[] = [
-    { shopId: SHOP, shopName: 'Tạp hoá Cô Ba', entryCount: 12, lastSyncedAt: '2026-05-02T00:00:00.000Z' },
+    {
+      shopId: SHOP,
+      shopName: 'Tạp hoá Cô Ba',
+      entryCount: 12,
+      lineCount: 15,
+      noteBytes: 340,
+      lastSyncedAt: '2026-05-02T00:00:00.000Z',
+    },
   ]
   const deps = {
     isAdmin: vi.fn(async (id: string) => id === ADMIN),
@@ -56,6 +64,20 @@ const world = () => {
     setLocked: vi.fn(async (id: string, locked: boolean) => {
       users.find((u) => u.id === id)!.bannedUntil = locked ? '2126-01-01T00:00:00.000Z' : null
     }),
+    setPhone: vi.fn(async (id: string, phone: string): Promise<'ok' | 'taken'> => {
+      Object.assign(
+        users.find((u) => u.id === id)!,
+        { email: shopEmail(phone), phone },
+      )
+      return 'ok'
+    }),
+    deleteUser: vi.fn(async (id: string) => {
+      users.splice(
+        users.findIndex((u) => u.id === id),
+        1,
+      )
+    }),
+    databaseBytes: vi.fn(async () => 12_345_678),
     stats: vi.fn(async () => structuredClone(stats)),
     now: () => NOW,
   } satisfies AdminDeps
@@ -69,6 +91,7 @@ beforeEach(() => {
   w = world()
   before = w.data()
 })
+afterEach(() => vi.restoreAllMocks())
 
 const run = (command: unknown, caller: string | null = ADMIN) => handleAdmin(w.deps, caller, command)
 const errorOf = (reply: Reply) => ('error' in reply.body ? reply.body.error : null)
@@ -93,6 +116,8 @@ const COMMANDS = [
   { action: 'resetPassword', id: SHOP, password: GOOD },
   { action: 'lock', id: SHOP },
   { action: 'unlock', id: LOCKED_SHOP },
+  { action: 'changePhone', id: SHOP, phone: NEW_PHONE },
+  { action: 'delete', id: SHOP, phone: PHONE },
 ]
 
 describe('who may use it', () => {
@@ -107,6 +132,8 @@ describe('who may use it', () => {
     expect(w.deps.createUser).not.toHaveBeenCalled()
     expect(w.deps.setPassword).not.toHaveBeenCalled()
     expect(w.deps.setLocked).not.toHaveBeenCalled()
+    expect(w.deps.setPhone).not.toHaveBeenCalled()
+    expect(w.deps.deleteUser).not.toHaveBeenCalled()
     expectNothingChanged()
   })
   it.each(COMMANDS)('AC-1 carries out $action for an administrator', async (command) => {
@@ -115,15 +142,20 @@ describe('who may use it', () => {
 })
 
 describe('creating an account', () => {
-  it.each([NEW_PHONE, '0987 000 111', '0987.000.111', '0987-000-111', '+84987000111', '+84 987 000 111', '84987000111'])(
-    'AC-2 creates %j under the 10-digit form',
-    async (phone) => {
-      const reply = await run({ action: 'create', phone, password: GOOD })
-      expectOk(reply)
-      expect(w.deps.createUser.mock.calls).toEqual([[NEW_PHONE, GOOD]])
-      expect(reply.body).toMatchObject({ phone: NEW_PHONE })
-    },
-  )
+  it.each([
+    NEW_PHONE,
+    '0987 000 111',
+    '0987.000.111',
+    '0987-000-111',
+    '+84987000111',
+    '+84 987 000 111',
+    '84987000111',
+  ])('AC-2 creates %j under the 10-digit form', async (phone) => {
+    const reply = await run({ action: 'create', phone, password: GOOD })
+    expectOk(reply)
+    expect(w.deps.createUser.mock.calls).toEqual([[NEW_PHONE, GOOD]])
+    expect(reply.body).toMatchObject({ phone: NEW_PHONE })
+  })
   it.each(['', '   ', '098700011', '09870001112', '9870001110', '+8498700011', '098700011a', '0123456789001'])(
     'AC-2 refuses the phone number %j',
     async (phone) => {
@@ -153,6 +185,66 @@ describe('creating an account', () => {
   it.each([PHONE, '+84912345678', '0912 345 678'])('AC-2 says %j is taken', async (phone) => {
     expect(errorOf(await run({ action: 'create', phone, password: GOOD }))).toBe('taken')
     expectNothingChanged()
+  })
+})
+
+describe('creating an account for a number that is in use', () => {
+  const create = (phone = NEW_PHONE) => run({ action: 'create', phone, password: GOOD })
+  const addUser = (over: Partial<AuthUser>) => {
+    w.users.push(user({ id: uuid(50), ...over }))
+    before = w.data()
+  }
+  const expectTaken = async (reply: Promise<Reply>) => {
+    expect(await reply).toEqual({ status: 409, body: { error: 'taken' } })
+    expect(w.deps.createUser).not.toHaveBeenCalled()
+    expectNothingChanged()
+  }
+
+  it.each([NEW_PHONE, '+84 987 000 111'])(
+    'L4 refuses %j, kept on an account whose address was changed',
+    async (phone) => {
+      addUser({ email: 'doi-roi@example.com', phone: NEW_PHONE })
+      await expectTaken(create(phone))
+    },
+  )
+  it('L4 refuses a number whose address another account signs in with, though it keeps another number', async () => {
+    addUser({ email: shopEmail(NEW_PHONE), phone: '0900000009' })
+    await expectTaken(create())
+  })
+  it('L4 refuses a number kept on an administrator', async () => {
+    w.users[0]!.phone = NEW_PHONE
+    before = w.data()
+    await expectTaken(create())
+  })
+  it('L4 refuses a number kept on an account on a later page', async () => {
+    const pages = [structuredClone(w.users), [user({ id: uuid(50), phone: NEW_PHONE })]]
+    w.deps.listUsers.mockImplementation(async (page) => pages[page - 1] ?? [])
+    await expectTaken(create())
+  })
+  it('L4 still says taken when only the auth service knows', async () => {
+    w.deps.createUser.mockResolvedValue('taken')
+    expect(await create()).toEqual({ status: 409, body: { error: 'taken' } })
+  })
+
+  describe('when the accounts cannot all be read', () => {
+    const brokenFrom = (broken: number) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      w.deps.listUsers.mockImplementation(async (page) => {
+        if (page >= broken) throw new Error('service down')
+        return structuredClone(w.users)
+      })
+    }
+    it.each([1, 2])('L4 fails without creating anything when page %i breaks', async (page) => {
+      brokenFrom(page)
+      await expect(create()).rejects.toThrow()
+      expect(w.deps.createUser).not.toHaveBeenCalled()
+      expectNothingChanged()
+    })
+    it('L4 says taken when the part that was read shows it', async () => {
+      addUser({ email: 'doi-roi@example.com', phone: NEW_PHONE })
+      brokenFrom(2)
+      await expectTaken(create())
+    })
   })
 })
 
@@ -265,7 +357,19 @@ describe('which accounts are shops', () => {
 })
 
 describe('the list', () => {
-  const KEYS = ['id', 'phone', 'shopName', 'createdAt', 'lastSignInAt', 'locked', 'entryCount', 'lastSyncedAt', 'mismatch']
+  const KEYS = [
+    'id',
+    'phone',
+    'shopName',
+    'createdAt',
+    'lastSignInAt',
+    'locked',
+    'entryCount',
+    'lineCount',
+    'noteBytes',
+    'lastSyncedAt',
+    'mismatch',
+  ]
 
   it('AC-5 has one line per shop, with what the account knows', async () => {
     const list = await shops()
@@ -278,6 +382,8 @@ describe('the list', () => {
       lastSignInAt: '2026-05-01T00:00:00.000Z',
       locked: false,
       entryCount: 12,
+      lineCount: 15,
+      noteBytes: 340,
       lastSyncedAt: '2026-05-02T00:00:00.000Z',
       mismatch: false,
     })
@@ -330,12 +436,23 @@ describe('the list', () => {
     w.users.splice(0, w.users.length, user({ id: ADMIN, email: 'quantri@example.com' }))
     expect(await shops()).toEqual([])
   })
-  it('N2 carries no field but the nine named, so no money', async () => {
+  it('N2 carries no field but the eleven named, so no money', async () => {
     // Money slipped in by the service must not pass through either.
     w.deps.stats.mockResolvedValue([
-      { shopId: SHOP, shopName: 'A', entryCount: 1, lastSyncedAt: null, totalAmount: 5_000_000 } as ShopStats,
+      {
+        shopId: SHOP,
+        shopName: 'A',
+        entryCount: 1,
+        lineCount: 1,
+        noteBytes: 0,
+        lastSyncedAt: null,
+        totalAmount: 5_000_000,
+      } as ShopStats,
     ])
-    for (const shop of await shops()) expect(Object.keys(shop).sort()).toEqual([...KEYS].sort())
+    const list = await shops()
+    expect(list).toHaveLength(3)
+    for (const shop of list) expect(Object.keys(shop).sort()).toEqual([...KEYS].sort())
+    expect(JSON.stringify(await listing())).not.toMatch(/totalAmount|5000000/)
   })
 })
 
@@ -381,6 +498,254 @@ describe('a list that comes in pages', () => {
   })
 })
 
+describe('how full things are', () => {
+  const quiet = () => vi.spyOn(console, 'error').mockImplementation(() => {})
+
+  it('says the most one shop may keep and how full the database is', async () => {
+    const { limits, usage } = await listing()
+    expect(limits).toEqual({ lines: 30_000, noteBytes: 5_242_880 })
+    expect(usage).toEqual({ bytes: 12_345_678, limitBytes: 524_288_000 })
+  })
+  it('still has every shop and its counts when the database size cannot be read', async () => {
+    quiet()
+    w.deps.databaseBytes.mockRejectedValue(new Error('no answer'))
+    const { shops: list, usage, limits } = await listing()
+    expect(usage).toBeNull()
+    expect(limits).toEqual({ lines: 30_000, noteBytes: 5_242_880 })
+    expect(list.map((shop) => shop.id).sort()).toEqual([SHOP, LOCKED_SHOP, OTHER])
+    expect(list.find((shop) => shop.id === SHOP)).toMatchObject({ lineCount: 15, noteBytes: 340 })
+  })
+  it('has no counts, but still the database size, when the statistics fail', async () => {
+    quiet()
+    w.deps.stats.mockRejectedValue(new Error('no answer'))
+    const { shops: list, usage } = await listing()
+    expect(list).toHaveLength(3)
+    for (const shop of list) expect(shop).toMatchObject({ lineCount: null, noteBytes: null })
+    expect(usage?.bytes).toBe(12_345_678)
+  })
+  it('counts 0 lines and 0 bytes for a shop without a book', async () => {
+    expect(await shopOf(LOCKED_SHOP)).toMatchObject({ lineCount: 0, noteBytes: 0 })
+  })
+})
+
+describe('the limits, next to what the database enforces', () => {
+  const migration = (name: string) =>
+    readFileSync(new URL(`../../migrations/${name}`, import.meta.url), 'utf8').replace(/--.*$/gm, '')
+  /** Every number `variable` is compared with, products worked out. */
+  const limitsOn = (variable: string, sql: string) =>
+    [...sql.matchAll(new RegExp(`\\b${variable}\\s*>\\s*(\\d+(?:\\s*\\*\\s*\\d+)*)`, 'g'))].map((found) =>
+      found[1]!.split('*').reduce((product, factor) => product * Number(factor), 1),
+    )
+  const QUOTA = '20270101170000_shop_quota.sql'
+  const WRITES = '20270101180000_write_limits.sql'
+
+  it.each([QUOTA, WRITES])('has the same number of lines as %s', (name) => {
+    const found = limitsOn('line_count', migration(name))
+    expect(found.length).toBeGreaterThan(0)
+    expect(new Set(found)).toEqual(new Set([SHOP_LIMITS.lines]))
+  })
+  it('has the same room for notes as both checks of the quota', () => {
+    expect(limitsOn('note_bytes', migration(QUOTA))).toEqual([SHOP_LIMITS.noteBytes, SHOP_LIMITS.noteBytes])
+  })
+})
+
+describe('moving a shop to another phone number', () => {
+  const change = (phone: unknown, id: string = SHOP) => run({ action: 'changePhone', id, phone })
+  const expectRefused = async (reply: Promise<Reply>, error: string) => {
+    expect(errorOf(await reply)).toBe(error)
+    expect(w.deps.setPhone).not.toHaveBeenCalled()
+    expectNothingChanged()
+  }
+  const addUser = (over: Partial<AuthUser>) => {
+    w.users.push(user({ id: uuid(50), ...over }))
+    before = w.data()
+  }
+
+  it.each([NEW_PHONE, '0987 000 111', '0987.000.111', '0987-000-111', '+84 987 000 111', '84987000111'])(
+    'moves it to %j, kept and answered as 10 digits',
+    async (phone) => {
+      const reply = await change(phone)
+      expect(reply).toEqual({ status: 200, body: { id: SHOP, phone: NEW_PHONE } })
+      expect(w.deps.setPhone.mock.calls).toEqual([[SHOP, NEW_PHONE]])
+      expect(await shopOf(SHOP)).toMatchObject({ phone: NEW_PHONE, mismatch: false })
+    },
+  )
+  it('changes nothing else: not the password, not another account', async () => {
+    expectOk(await change(NEW_PHONE))
+    const after = w.data()
+    expect(after.passwords).toEqual(before.passwords)
+    expect(after.users.filter((u) => u.id !== SHOP)).toEqual(before.users.filter((u) => u.id !== SHOP))
+  })
+  it('gives a number to an account that has none', async () => {
+    expectOk(await change(NEW_PHONE, OTHER))
+    expect((await shopOf(OTHER))?.phone).toBe(NEW_PHONE)
+  })
+  it.each([
+    '',
+    '   ',
+    '098700011',
+    '09870001112',
+    '9870001110',
+    '+8498700011',
+    '098700011a',
+    null,
+    987000111,
+    [NEW_PHONE],
+  ])('refuses %j as a bad phone number', (phone) => expectRefused(change(phone), 'bad-phone'))
+  it.each([PHONE, '0912 345 678', '+84912345678', '84 912 345 678'])('refuses %j, the number it has', (phone) =>
+    expectRefused(change(phone), 'same-phone'),
+  )
+  it.each([uuid(999), 'khong-co', ''])('answers not-found for the id %j', (id) =>
+    expectRefused(change(NEW_PHONE, id), 'not-found'),
+  )
+  it('refuses an administrator', () => expectRefused(change(NEW_PHONE, ADMIN), 'not-a-shop'))
+
+  it('refuses a number whose address another account signs in with', async () => {
+    addUser({ email: shopEmail(NEW_PHONE) })
+    await expectRefused(change('+84987000111'), 'taken')
+  })
+  it('refuses an address in use even when that account keeps another number', async () => {
+    addUser({ email: shopEmail(NEW_PHONE), phone: '0900000009' })
+    await expectRefused(change(NEW_PHONE), 'taken')
+  })
+  it('refuses a number kept on another account whose address was changed', async () => {
+    addUser({ email: 'doi-roi@example.com', phone: NEW_PHONE })
+    await expectRefused(change(NEW_PHONE), 'taken')
+  })
+  it('refuses a number used by an account on a later page', async () => {
+    const pages = [structuredClone(w.users), [user({ id: uuid(50), email: shopEmail(NEW_PHONE) })]]
+    w.deps.listUsers.mockImplementation(async (page) => pages[page - 1] ?? [])
+    await expectRefused(change(NEW_PHONE), 'taken')
+  })
+  it('says taken when the auth service does', async () => {
+    w.deps.setPhone.mockResolvedValue('taken')
+    expect(await change(NEW_PHONE)).toEqual({ status: 409, body: { error: 'taken' } })
+    expectNothingChanged()
+  })
+
+  describe('when the accounts cannot all be read', () => {
+    const brokenFrom = (broken: number) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      w.deps.listUsers.mockImplementation(async (page) => {
+        if (page >= broken) throw new Error('service down')
+        return structuredClone(w.users)
+      })
+    }
+    it.each([1, 2])('fails without changing anything when page %i breaks', async (page) => {
+      brokenFrom(page)
+      await expect(change(NEW_PHONE)).rejects.toThrow()
+      expect(w.deps.setPhone).not.toHaveBeenCalled()
+      expectNothingChanged()
+    })
+    it('still says taken when the part that was read shows it', async () => {
+      addUser({ email: shopEmail(NEW_PHONE) })
+      brokenFrom(2)
+      await expectRefused(change(NEW_PHONE), 'taken')
+    })
+  })
+})
+
+describe('giving a shop back the address of the number it keeps', () => {
+  const repair = (phone = PHONE) => run({ action: 'changePhone', id: SHOP, phone })
+  const shopWith = (email: string) => {
+    Object.assign(w.users[1]!, { phone: PHONE, email })
+    before = w.data()
+  }
+
+  it.each([
+    ['an outside address', 'doi-roi@example.com', PHONE],
+    ["another number's address", shopEmail(NEW_PHONE), PHONE],
+    ['its number at an outside domain', `${PHONE}@example.com`, PHONE],
+    ['an outside address, typed the +84 way', 'doi-roi@example.com', '+84 912 345 678'],
+  ])('L3 repairs %s', async (_name, email, typed) => {
+    shopWith(email)
+    expect(await repair(typed)).toEqual({ status: 200, body: { id: SHOP, phone: PHONE } })
+    expect(w.deps.setPhone.mock.calls).toEqual([[SHOP, PHONE]])
+    expect(w.users[1]).toMatchObject({ phone: PHONE, email: shopEmail(PHONE) })
+    expect(await shopOf(SHOP)).toMatchObject({ phone: PHONE, mismatch: false })
+  })
+  it('L3 says same-phone when the address is already the one of its number', async () => {
+    shopWith(shopEmail(PHONE))
+    expect(errorOf(await repair())).toBe('same-phone')
+    expect(w.deps.setPhone).not.toHaveBeenCalled()
+    expectNothingChanged()
+  })
+  it('L3 says taken when another account signs in with that address', async () => {
+    shopWith('doi-roi@example.com')
+    w.users[3]!.email = shopEmail(PHONE)
+    before = w.data()
+    expect(errorOf(await repair())).toBe('taken')
+    expect(w.deps.setPhone).not.toHaveBeenCalled()
+    expectNothingChanged()
+  })
+})
+
+describe('erasing a shop', () => {
+  const erase = (phone: unknown, id: string = SHOP) => run({ action: 'delete', id, phone })
+  const expectRefused = async (reply: Promise<Reply>, error: string) => {
+    expect(errorOf(await reply)).toBe(error)
+    expect(w.deps.deleteUser).not.toHaveBeenCalled()
+    expectNothingChanged()
+  }
+
+  it.each([PHONE, ' 0912 345 678 ', '0912.345.678', '0912-345-678', '+84 912 345 678', '84912345678'])(
+    'erases that shop only, once its number is typed as %j',
+    async (phone) => {
+      expectOk(await erase(phone))
+      expect(w.deps.deleteUser.mock.calls).toEqual([[SHOP]])
+      expect((await shops()).map((shop) => shop.id).sort()).toEqual([LOCKED_SHOP, OTHER])
+    },
+  )
+  it.each([
+    '0900000002',
+    '0912345679',
+    '091234567',
+    '912345678',
+    SHOP,
+    SHOP.slice(0, 8),
+    '',
+    '   ',
+    undefined,
+    null,
+    912345678,
+    true,
+    [PHONE],
+    { phone: PHONE },
+  ])('erases nothing when %j is typed', (typed) => expectRefused(erase(typed), 'phone-mismatch'))
+
+  it('goes by the number kept on the account, not the one in its address', async () => {
+    Object.assign(w.users[1]!, { phone: PHONE, email: shopEmail(NEW_PHONE) })
+    before = w.data()
+    await expectRefused(erase(NEW_PHONE), 'phone-mismatch')
+    expectOk(await erase(PHONE))
+  })
+
+  describe('that has no phone number', () => {
+    const NAMELESS = 'abcdef12-0000-4000-8000-000000000009'
+    beforeEach(() => {
+      w.users.push(user({ id: NAMELESS, email: 'khong-so@example.com' }))
+      before = w.data()
+    })
+    it.each(['abcdef12', ' ABCDEF12 '])('takes the first 8 characters of its id, typed as %j', async (typed) => {
+      expectOk(await erase(typed, NAMELESS))
+      expect(w.deps.deleteUser.mock.calls).toEqual([[NAMELESS]])
+    })
+    it.each(['', '  ', 'abcdef1', 'abcdef13', NAMELESS, PHONE, null])('erases nothing when %j is typed', (typed) =>
+      expectRefused(erase(typed, NAMELESS), 'phone-mismatch'),
+    )
+  })
+
+  it.each([uuid(999), 'khong-co', ''])('answers not-found for the id %j', (id) =>
+    expectRefused(erase(PHONE, id), 'not-found'),
+  )
+  it('never erases an administrator, whatever is typed', async () => {
+    await expectRefused(erase(ADMIN.slice(0, 8), ADMIN), 'not-a-shop')
+    Object.assign(w.users[0]!, { phone: '0900000001', email: shopEmail('0900000001') })
+    before = w.data()
+    await expectRefused(erase('0900000001', ADMIN), 'not-a-shop')
+  })
+})
+
 describe('malformed commands', () => {
   it.each<[string, unknown]>([
     ['undefined', undefined],
@@ -405,6 +770,11 @@ describe('malformed commands', () => {
     ['resetPassword with a numeric id', { action: 'resetPassword', id: 1, password: GOOD }],
     ['lock without an id', { action: 'lock' }],
     ['lock with a null id', { action: 'lock', id: null }],
+    ['changePhone without an id', { action: 'changePhone', phone: NEW_PHONE }],
+    ['changePhone without a phone number', { action: 'changePhone', id: SHOP }],
+    ['changePhone with a numeric phone number', { action: 'changePhone', id: SHOP, phone: 987000111 }],
+    ['delete without anything', { action: 'delete' }],
+    ['delete without an id', { action: 'delete', phone: PHONE }],
     ['unlock without an id', { action: 'unlock' }],
     ['unlock with an object as id', { action: 'unlock', id: {} }],
   ])('AC-1..AC-5 refuses %s without throwing or changing anything', async (_name, command) => {

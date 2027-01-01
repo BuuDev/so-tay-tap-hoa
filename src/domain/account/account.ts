@@ -50,6 +50,20 @@ export function isPhone(text: string): boolean {
   return /^0\d{9}$/.test(normalizePhone(text))
 }
 
+/**
+ * What an administrator types to confirm erasing a shop: its phone number, or, for an account that has
+ * none, the first 8 characters of its id, which is how the admin page names such an account.
+ */
+export function deleteConfirmation(shop: { id: string; phone: string }): string {
+  return shop.phone || shop.id.slice(0, 8).toLowerCase()
+}
+
+/** Whether `typed` confirms erasing this shop. Nothing typed never does. */
+export function confirmsDelete(shop: { id: string; phone: string }, typed: string): boolean {
+  const said = shop.phone ? normalizePhone(typed) : typed.trim().toLowerCase()
+  return said !== '' && said === deleteConfirmation(shop)
+}
+
 export function isPassword(text: string): boolean {
   return text.length >= MIN_PASSWORD_LENGTH
 }

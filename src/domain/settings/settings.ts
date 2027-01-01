@@ -1,5 +1,5 @@
 import type { TypingUnit } from '../revenue/notebook'
-import { DEFAULT_RULES, type TaxRules } from '../tax/rules'
+import { DEFAULT_RULES, isTaxRate, isTaxThreshold, type TaxRules } from '../tax/rules'
 
 export type FontScale = 'normal' | 'large' | 'xlarge'
 
@@ -39,8 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
 }
 
 const isText = (value: unknown): value is string => typeof value === 'string'
-const isAmount = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value) && value >= 0
+const isAmount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
 
 /** Takes what is valid from saved settings and fills the rest with defaults. */
 export function normalizeSettings(data: unknown): Settings {
@@ -55,9 +54,9 @@ export function normalizeSettings(data: unknown): Settings {
     settings.fontScale = v.fontScale
   }
   if (isText(v.lastBackup)) settings.lastBackup = v.lastBackup
-  if (isAmount(v.threshold) && v.threshold > 0) settings.threshold = v.threshold
-  if (isAmount(v.vatRate) && v.vatRate <= 100) settings.vatRate = v.vatRate
-  if (isAmount(v.pitRate) && v.pitRate <= 100) settings.pitRate = v.pitRate
+  if (isTaxThreshold(v.threshold)) settings.threshold = v.threshold
+  if (isTaxRate(v.vatRate)) settings.vatRate = v.vatRate
+  if (isTaxRate(v.pitRate)) settings.pitRate = v.pitRate
   if (typeof v.taxSteps === 'object' && v.taxSteps !== null) {
     for (const [year, steps] of Object.entries(v.taxSteps)) {
       if (Array.isArray(steps)) settings.taxSteps[year] = steps.filter(isText)

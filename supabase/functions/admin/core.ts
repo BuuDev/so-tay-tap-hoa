@@ -2,13 +2,25 @@
 // The rules for a phone number and a password are the app's own.
 import {
   accountEmail,
+  confirmsDelete,
   isGuessablePassword,
   isPassword,
   isPhone,
   normalizePhone,
   phoneOfAccountEmail,
 } from '../../../src/domain/account/account.ts'
-import type { AdminRefusal, ShopList, ShopSummary } from '../../../src/domain/account/shops.ts'
+import type { AdminRefusal, ShopLimits, ShopList, ShopSummary } from '../../../src/domain/account/shops.ts'
+
+/**
+ * Copied from what the database itself enforces per shop; change them together.
+ * - lines: enforce_shop_quota() in supabase/migrations/20270101170000_shop_quota.sql, and limit_entries_write() in
+ *   supabase/migrations/20270101180000_write_limits.sql.
+ * - noteBytes: enforce_shop_quota() and enforce_shop_note_quota() in 20270101170000_shop_quota.sql.
+ */
+export const SHOP_LIMITS: ShopLimits = { lines: 30_000, noteBytes: 5 * 1024 * 1024 }
+
+/** The database size Supabase's free plan allows. On another plan, this is the only number to change. */
+const DATABASE_LIMIT_BYTES = 500 * 1024 * 1024
 
 export interface AuthUser {
   id: string
@@ -23,7 +35,11 @@ export interface AuthUser {
 export interface ShopStats {
   shopId: string
   shopName: string
+  /** Without the removed lines. */
   entryCount: number
+  /** With the removed lines, as the quota counts them. */
+  lineCount: number
+  noteBytes: number
   lastSyncedAt: string | null
 }
 
@@ -37,8 +53,16 @@ export interface AdminDeps {
   /** Creates a confirmed account and keeps its phone number on it; 'taken' when the phone number has one already. */
   createUser(phone: string, password: string): Promise<{ id: string } | 'taken' | 'bad-password'>
   setPassword(id: string, password: string): Promise<'ok' | 'bad-password'>
+  /**
+   * Moves an account to a phone number: the address it signs in with and the number kept on it, all or nothing.
+   * 'taken' when the address is in use.
+   */
+  setPhone(id: string, phone: string): Promise<'ok' | 'taken'>
   setLocked(id: string, locked: boolean): Promise<void>
+  /** Erases the account and everything it keeps, for good. */
+  deleteUser(id: string): Promise<void>
   stats(): Promise<ShopStats[]>
+  databaseBytes(): Promise<number>
   now(): number
 }
 
@@ -54,6 +78,8 @@ const STATUS: Record<AdminRefusal, number> = {
   'bad-password': 400,
   'guessable-password': 400,
   taken: 409,
+  'same-phone': 400,
+  'phone-mismatch': 400,
   'not-found': 404,
   'not-a-shop': 422,
   'bad-request': 400,
@@ -89,16 +115,33 @@ async function allUsers(deps: AdminDeps): Promise<{ users: AuthUser[]; incomplet
   }
 }
 
+/**
+ * Whether an account other than `exceptId`, shop or administrator, holds the number: as the address it signs in
+ * with, or kept on it, since an account whose address was changed still holds its number. Throws when that
+ * cannot be told.
+ */
+async function isPhoneTaken(deps: AdminDeps, phone: string, exceptId?: string): Promise<boolean> {
+  const { users, incomplete } = await allUsers(deps)
+  const email = accountEmail(phone)
+  if (users.some((user) => user.id !== exceptId && (user.email === email || phoneOf(user) === phone))) return true
+  if (incomplete) throw new Error('Cannot tell whether the phone number is free: some accounts could not be read.')
+  return false
+}
+
+/** The answer, or null when asking failed: the list is needed without it too, to lock an account. */
+const orNull = <T>(asked: Promise<T>): Promise<T | null> =>
+  asked.catch((error: unknown) => {
+    console.error(error)
+    return null
+  })
+
 /** Every account that is not an administrator is a shop, whatever its address is, so none can hide from this list. */
 async function list(deps: AdminDeps): Promise<Reply> {
-  const [{ users, incomplete }, adminIds, stats] = await Promise.all([
+  const [{ users, incomplete }, adminIds, stats, bytes] = await Promise.all([
     allUsers(deps),
     deps.adminIds(),
-    // Without the numbers the list is still needed, to lock an account.
-    deps.stats().catch((error: unknown) => {
-      console.error(error)
-      return null
-    }),
+    orNull(deps.stats()),
+    orNull(deps.databaseBytes()),
   ])
   const admins = new Set(adminIds)
   const byShop = new Map(stats?.map((line) => [line.shopId, line]))
@@ -115,11 +158,14 @@ async function list(deps: AdminDeps): Promise<Reply> {
         lastSignInAt: user.lastSignInAt,
         locked: user.bannedUntil !== null && Date.parse(user.bannedUntil) > deps.now(),
         entryCount: stats === null ? null : (line?.entryCount ?? 0),
+        lineCount: stats === null ? null : (line?.lineCount ?? 0),
+        noteBytes: stats === null ? null : (line?.noteBytes ?? 0),
         lastSyncedAt: line?.lastSyncedAt ?? null,
       },
     ]
   })
-  return { status: 200, body: { shops, incomplete, statsFailed: stats === null } }
+  const usage = bytes === null ? null : { bytes, limitBytes: DATABASE_LIMIT_BYTES }
+  return { status: 200, body: { shops, limits: SHOP_LIMITS, usage, incomplete, statsFailed: stats === null } }
 }
 
 async function create(deps: AdminDeps, command: Record<string, unknown>): Promise<Reply> {
@@ -129,17 +175,34 @@ async function create(deps: AdminDeps, command: Record<string, unknown>): Promis
   const phone = normalizePhone(typed)
   const problem = passwordProblem(password, phone)
   if (problem) return refuse(problem)
+  if (await isPhoneTaken(deps, phone)) return refuse('taken')
   const made = await deps.createUser(phone, password)
   return typeof made === 'string' ? refuse(made) : { status: 200, body: { id: made.id, phone } }
 }
 
 /** The shop an id stands for: any account but an administrator's, which is never touched from here. */
-async function shopOf(deps: AdminDeps, id: unknown): Promise<{ id: string; phone: string } | AdminRefusal> {
+async function shopOf(
+  deps: AdminDeps,
+  id: unknown,
+): Promise<{ id: string; phone: string; email: string } | AdminRefusal> {
   if (typeof id !== 'string' || !UUID.test(id)) return 'not-found'
   const user = await deps.findUser(id)
   if (!user) return 'not-found'
   if (await deps.isAdmin(user.id)) return 'not-a-shop'
-  return { id: user.id, phone: phoneOf(user) }
+  return { id: user.id, phone: phoneOf(user), email: user.email }
+}
+
+async function changePhone(deps: AdminDeps, command: Record<string, unknown>): Promise<Reply> {
+  const shop = await shopOf(deps, command.id)
+  if (typeof shop === 'string') return refuse(shop)
+  if (typeof command.phone !== 'string' || !isPhone(command.phone)) return refuse('bad-phone')
+  const phone = normalizePhone(command.phone)
+  // With another address, the shop cannot sign in with its own number: giving it again repairs that.
+  if (phone === shop.phone && shop.email === accountEmail(phone)) return refuse('same-phone')
+  // Looked up first: the auth service has no clear answer for a used address here.
+  if (await isPhoneTaken(deps, phone, shop.id)) return refuse('taken')
+  const result = await deps.setPhone(shop.id, phone)
+  return result === 'ok' ? { status: 200, body: { id: shop.id, phone } } : refuse(result)
 }
 
 /** Carries out one command. `callerId` is who the caller proved to be, or null. */
@@ -154,6 +217,15 @@ export async function handleAdmin(deps: AdminDeps, callerId: string | null, comm
       return list(deps)
     case 'create':
       return create(deps, fields)
+    case 'changePhone':
+      return changePhone(deps, fields)
+    case 'delete': {
+      const shop = await shopOf(deps, fields.id)
+      if (typeof shop === 'string') return refuse(shop)
+      if (typeof fields.phone !== 'string' || !confirmsDelete(shop, fields.phone)) return refuse('phone-mismatch')
+      await deps.deleteUser(shop.id)
+      return done
+    }
     case 'resetPassword': {
       const shop = await shopOf(deps, fields.id)
       if (typeof shop === 'string') return refuse(shop)

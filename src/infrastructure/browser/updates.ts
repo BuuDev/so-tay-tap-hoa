@@ -23,9 +23,7 @@ export function keepUpToDate(url: string, onNewVersion: () => void): void {
   })
 
   window.addEventListener('load', () => {
-    worker
-      .register(url)
-      .catch((error: unknown) => console.error('Không bật được chế độ dùng không cần mạng', error))
+    worker.register(url).catch((error: unknown) => console.error('Không bật được chế độ dùng không cần mạng', error))
   })
 }
 

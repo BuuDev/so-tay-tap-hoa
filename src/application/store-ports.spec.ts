@@ -37,6 +37,7 @@ const fakes = (entries: Entry[] = [], settings: Partial<Settings> = {}) => {
         saved.settings.push(copy(next))
       }),
     },
+    clock: { now: () => new Date(2026, 2, 10, 12), today: () => '2026-03-10' },
   }
   return { ports, saved, state }
 }
@@ -45,10 +46,7 @@ const fakes = (entries: Entry[] = [], settings: Partial<Settings> = {}) => {
 let storageUses: string[]
 beforeEach(() => {
   storageUses = []
-  vi.stubGlobal(
-    'localStorage',
-    new Proxy({}, { get: (_, name) => (storageUses.push(String(name)), () => null) }),
-  )
+  vi.stubGlobal('localStorage', new Proxy({}, { get: (_, name) => (storageUses.push(String(name)), () => null) }))
 })
 afterEach(() => {
   expect(storageUses).toEqual([])

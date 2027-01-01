@@ -1,0 +1,86 @@
+/*
+ * Every colour, size and edge the screens use, under one name each.
+ * First block: the names the app has had from the start. Second block: names added later, for values that
+ * were written out by hand. Contrast ratios are WCAG 2; text needs 4.5:1, edges and large type 3:1.
+ */
+:root {
+  /* ----- Names from the start ----- */
+  --bg: #faf6ee;
+  --surface: #ffffff;
+  --surface-2: #f3eee2;
+  --ink: #1f2a24;
+  --muted: #56615a; /* 6.46:1 on --surface, 5.58:1 on --surface-2 */
+  --line: #e4dccb; /* 1.36:1 on --surface: for dividers only, never the sole edge of a box to type in */
+  --primary: #1e7a4c; /* white on it 5.33:1 */
+  --primary-dark: #155c38;
+  --primary-soft: #e2f2e8;
+  --accent: #c9651b; /* white on it 3.92:1, too low for a button: use --accent-strong there */
+  --accent-soft: #fcebdb;
+  --cash: #1e7a4c;
+  --cash-soft: #e2f2e8;
+  --transfer: #2563a8;
+  --transfer-soft: #e3edf9;
+  --danger: #b3261e;
+  --danger-soft: #fbe9e7;
+  --warn: #8a5a00;
+  --warn-soft: #fff3d1;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --shadow: 0 1px 2px rgb(60 45 20 / 0.06), 0 6px 18px rgb(60 45 20 / 0.07);
+  --tabbar-h: 4.6rem;
+  --topbar-h: calc(3.2rem + env(safe-area-inset-top));
+  --side-w: 15rem;
+
+  /* ----- Colours ----- */
+  --on-solid: #ffffff; /* text on --primary, --accent-strong, --danger, --toast-bg */
+  --accent-strong: #ad5310; /* white on it 5.22:1 (--accent: 3.92:1) */
+  --accent-strong-dark: #8f430b; /* white on it 7.06:1; pointer over the button */
+  --field-border: #8a806b; /* 3.90:1 on --surface, 3.62:1 on --bg, 3.37:1 on --surface-2 (--line: 1.36:1) */
+  --accent-ink: #7a3b0c; /* 7.34:1 on --accent-soft */
+  --warn-ink: #5c3d00; /* 8.95:1 on --warn-soft */
+  --info-ink: #1c4a80; /* 7.58:1 on --transfer-soft */
+  --disabled-ink: #868c83; /* 3.45:1 on --surface: a day still to come, which cannot be pressed */
+  --placeholder: #858e88; /* 3.38:1 on --surface: never the only place a hint is given */
+  --chart-bar: #6fb38d;
+  --line-dashed: #9aa39c;
+  --toast-bg: #17382a; /* white on it 12.84:1 */
+  --backdrop: rgb(20 25 20 / 0.55);
+
+  /* ----- Type: rem, so it follows the size the person picked ----- */
+  --text-tab: 0.72rem;
+  --text-xs: 0.8rem;
+  --text-sm: 0.88rem;
+  --text-md: 0.95rem;
+  --text-lg: 1.1rem;
+  --text-xl: 1.2rem;
+  --text-title: 1.45rem;
+  --text-money: clamp(1.3rem, 7.4vw, 1.9rem);
+  --text-amount: clamp(1.5rem, 8vw, 2rem);
+
+  /* ----- Space ----- */
+  --space-1: 0.2rem;
+  --space-2: 0.35rem;
+  --space-3: 0.5rem;
+  --space-4: 0.7rem;
+  --space-5: 1rem;
+  --card-pad: 1.1rem;
+
+  /* ----- Edges and corners ----- */
+  --border-thin: 1px;
+  --border-thick: 2px;
+  --radius-control: 14px;
+  --radius-sheet: 22px;
+  --radius-pill: 999px;
+
+  /* ----- Heights to press. --tap is the floor: in the smallest type 2.6rem alone would be under 44px. ----- */
+  --tap: 44px;
+  --control-h-sm: 2.6rem;
+  --control-h: 3rem;
+  --control-h-lg: 3.5rem;
+
+  /* ----- Focus and depth ----- */
+  --focus-ring: 3px solid var(--accent); /* 3.63:1 on --bg */
+  --ring: 0 0 0 4px var(--primary-soft);
+  --shadow-bar: 0 -4px 16px rgb(60 45 20 / 0.08);
+  --shadow-toast: 0 10px 30px rgb(0 0 0 / 0.25);
+}

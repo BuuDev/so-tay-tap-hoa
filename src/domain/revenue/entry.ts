@@ -20,6 +20,20 @@ export const METHOD_LABEL: Record<PaymentMethod, string> = {
   transfer: 'Chuyển khoản',
 }
 
+/** Puts a changed entry in the place of the one with the same id. */
+export function replaceEntry(entries: Entry[], entry: Entry): Entry[] {
+  return entries.map((e) => (e.id === entry.id ? entry : e))
+}
+
+export function withoutEntry(entries: Entry[], id: string): Entry[] {
+  return entries.filter((e) => e.id !== id)
+}
+
+/** What was written on one day. Whole-month totals are left out. */
+export function entriesOn(entries: Entry[], date: string): Entry[] {
+  return entries.filter((e) => e.date === date && e.scope !== 'month')
+}
+
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 export function isEntry(value: unknown): value is Entry {

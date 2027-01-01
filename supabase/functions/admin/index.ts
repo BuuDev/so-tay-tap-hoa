@@ -56,7 +56,8 @@ const deps: AdminDeps = {
       email: accountEmail(phone),
       password,
       email_confirm: true,
-      // The app shows the number from user_metadata, which its owner can change; managing goes by app_metadata only.
+      // app_metadata is the number everything goes by; its owner can change the copy in user_metadata, which is
+      // only there for copies of the app that still read it.
       user_metadata: { phone },
       app_metadata: { phone },
     })
@@ -71,9 +72,26 @@ const deps: AdminDeps = {
     if (error) throw error
     return 'ok'
   },
+  async setPhone(id, phone) {
+    // One call, which the auth service carries out as one transaction: the address and the number never differ.
+    const { error } = await service.auth.admin.updateUserById(id, {
+      email: accountEmail(phone),
+      email_confirm: true,
+      app_metadata: { phone },
+    })
+    if (error?.code === 'email_exists' || error?.code === 'user_already_exists') return 'taken'
+    if (error) throw error
+    return 'ok'
+  },
   async setLocked(id, locked) {
     const { error } = await service.auth.admin.updateUserById(id, { ban_duration: locked ? LOCKED : 'none' })
     if (error) throw error
+  },
+  async deleteUser(id) {
+    // The shop's rows go with it: both tables reference the account with "on delete cascade".
+    const { error } = await service.auth.admin.deleteUser(id)
+    // Already gone is what was asked for.
+    if (error && error.code !== 'user_not_found') throw error
   },
   async stats() {
     const lines = []
@@ -89,10 +107,17 @@ const deps: AdminDeps = {
           shopId: row.shop_id,
           shopName: row.shop_name,
           entryCount: Number(row.entry_count),
+          lineCount: Number(row.line_count),
+          noteBytes: Number(row.note_bytes),
           lastSyncedAt: row.last_synced_at,
         })
       }
     }
+  },
+  async databaseBytes() {
+    const { data, error } = await service.rpc('admin_database_size')
+    if (error) throw error
+    return Number(data)
   },
   now: () => Date.now(),
 }

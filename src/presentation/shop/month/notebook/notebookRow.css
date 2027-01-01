@@ -1,0 +1,130 @@
+.line {
+  display: grid;
+  grid-template-columns: var(--nb-columns);
+  gap: var(--nb-gap);
+  align-items: start;
+  padding: 0.45rem 0.3rem;
+  border-bottom: 1px solid var(--line);
+}
+.line.sunday {
+  background: var(--surface-2);
+  border-bottom: 2px solid var(--line);
+}
+/* The day, and beside it the button for a day without sales: one line, as tall as the boxes. */
+.date {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(var(--tap), 2.4rem);
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 2.7rem;
+}
+.name {
+  display: grid;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.date strong {
+  font-size: 1.15rem;
+}
+.date span {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.off-btn {
+  min-height: var(--tap);
+  padding: 0.1rem;
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--muted);
+}
+.off-btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.off-btn:disabled {
+  visibility: hidden;
+}
+.closed {
+  grid-column: 2 / 4;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.7rem;
+  padding: 0 0.8rem;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  font-weight: 600;
+}
+.closed svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+.typed {
+  grid-column: 2 / 4;
+  font-size: 0.85rem;
+  text-align: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.typed-total {
+  display: inline-block;
+  white-space: nowrap;
+}
+.sum {
+  padding-top: 0.55rem;
+  text-align: right;
+}
+@media (max-width: 620px) {
+  .typed {
+    grid-column: 1 / -1;
+  }
+  /* The total of the day stands under its name, beside the figures under the boxes: no line of its own. */
+  .date,
+  .sum {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .sum {
+    align-self: end;
+    padding: 0;
+    font-size: 0.75rem;
+    text-align: left;
+    white-space: nowrap;
+  }
+  /* With only one of the two written, the line under its box says it all. */
+  .sum.repeated {
+    display: none;
+  }
+  /* In the largest type the day has a line of its own, with its total at the end. */
+  :root[data-scale='xlarge'] .date {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 0;
+  }
+  :root[data-scale='xlarge'] .name {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+  }
+  :root[data-scale='xlarge'] .off-btn {
+    padding-inline: 0.8rem;
+  }
+  :root[data-scale='xlarge'] .off-btn:disabled {
+    display: none;
+  }
+  :root[data-scale='xlarge'] .closed {
+    grid-column: 1 / -1;
+  }
+  :root[data-scale='xlarge'] .sum {
+    grid-column: 2;
+    align-self: center;
+    font-size: 0.9rem;
+    text-align: right;
+  }
+}

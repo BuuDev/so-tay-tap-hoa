@@ -1,41 +1,32 @@
-import { createSync, type Sync } from '../application/sync'
-import { localSyncState } from '../infrastructure/localStorage/bookStorage'
+import { accountQuestion } from '../application/account/accountQuestion'
+import { createSync, type Sync } from '../application/account/sync'
+import { BrowserReturnSignal } from '../infrastructure/browser/returnSignal'
+import { LocalSyncStateRepository } from '../infrastructure/localStorage/syncStateStorage'
 import { connectSupabase } from '../infrastructure/supabase'
-import { ask, entries, onBookChanged, onShopChanged, receiveEntries, receiveShop, settings } from './store'
+import { ask, entries, onBookChanged, onShopChanged, receiveEntries, receiveShop, settings } from './shop'
+
+// Kept apart from shop.ts on purpose: importing this talks to the account service at once. Whoever only needs the
+// book, such as the tests of a screen, imports shop.ts and never opens a connection.
 
 export { AuthError } from '../application/ports'
-export type { EnterResult, SyncStatus } from '../application/sync'
+export type { EnterResult, SyncStatus } from '../application/account/sync'
+export type { Account } from '../application/ports'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
-function start(): Sync {
+function start(url: string, anonKey: string): Sync {
   const sync = createSync({
     book: { entries, settings, onBookChanged, onShopChanged, receiveEntries, receiveShop },
-    ...connectSupabase(url!, anonKey!),
-    state: localSyncState,
-    confirm: (question, account, previous) =>
-      question === 'join'
-        ? ask({
-            title: 'Đưa sổ trên máy này lên tài khoản?',
-            text: `Máy này đang có ${entries.value.length} khoản. Các khoản này sẽ được thêm vào sổ của số điện thoại ${account.phone} và không tách ra lại được. Nếu máy khác đã ghi cùng những khoản này thì sẽ bị tính hai lần.`,
-            yes: 'Thêm vào tài khoản',
-          })
-        : ask({
-            title: 'Đổi sang sổ của số điện thoại khác?',
-            text: `Máy này đang giữ sổ của số điện thoại ${previous?.phone || 'khác'}. Đổi xong, máy chỉ hiện sổ của số ${account.phone}. Muốn xem lại sổ cũ phải đăng nhập lại số ${previous?.phone || 'cũ'} và nhớ mật khẩu.`,
-            yes: 'Đổi sổ',
-            danger: true,
-          }),
+    ...connectSupabase(url, anonKey),
+    state: new LocalSyncStateRepository(),
+    confirm: (question, account, previous) => ask(accountQuestion(question, account, previous, entries.value.length)),
   })
   // Opening the app, coming back to it, and the network returning are the moments to catch up.
-  window.addEventListener('online', () => void sync.run())
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void sync.run()
-  })
+  new BrowserReturnSignal().onReturn(() => void sync.run())
   void sync.run()
   return sync
 }
 
 /** Null when the app was built without an account service: the book then lives on this device only. */
-export const sync: Sync | null = url && anonKey ? start() : null
+export const sync: Sync | null = url && anonKey ? start(url, anonKey) : null

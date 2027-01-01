@@ -1,5 +1,5 @@
-/** Today as YYYY-MM-DD on the device's own calendar (not UTC). */
-export function todayLocal(now: Date = new Date()): string {
+/** The day of `now` as YYYY-MM-DD on the device's own calendar (not UTC). */
+export function todayLocal(now: Date): string {
   const y = now.getFullYear()
   const m = String(now.getMonth() + 1).padStart(2, '0')
   const d = String(now.getDate()).padStart(2, '0')
@@ -16,6 +16,14 @@ export function monthEnd(yearMonth: string): string {
   return `${yearMonth}-${String(daysInMonth(year, month)).padStart(2, '0')}`
 }
 
+export const yearOf = (date: string): number => Number(date.slice(0, 4))
+
+/** 1..12 */
+export const monthOf = (date: string): number => Number(date.slice(5, 7))
+
+/** The year and month as they are stored: (2026, 3) -> "2026-03" */
+export const yearMonthOf = (year: number, month: number): string => `${year}-${String(month).padStart(2, '0')}`
+
 /** Monday = 0 ... Sunday = 6, for laying a month out on a Monday-first calendar. */
 export function weekdayIndex(date: string): number {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number]
@@ -28,12 +36,24 @@ export function displayDate(date: string): string {
   return `${d}/${m}/${y}`
 }
 
+/** A moment in time, on the device's own clock: "2027-03-05T13:30:00Z" -> "05/03/2027 20:30" in Vietnam. */
+export function displayDateTime(at: string): string {
+  const moment = new Date(at)
+  const two = (value: number) => String(value).padStart(2, '0')
+  return `${displayDate(todayLocal(moment))} ${two(moment.getHours())}:${two(moment.getMinutes())}`
+}
+
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy']
+
+/** 2026-03-05 -> "Thứ năm, ngày 5", for a list that already stands under its month */
+export function dayOfMonth(date: string): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number]
+  return `${WEEKDAYS[new Date(y, m - 1, d).getDay()]}, ngày ${d}`
+}
 
 /** 2026-03-05 -> "Thứ năm, ngày 5 tháng 3" */
 export function longDate(date: string): string {
-  const [y, m, d] = date.split('-').map(Number) as [number, number, number]
-  return `${WEEKDAYS[new Date(y, m - 1, d).getDay()]}, ngày ${d} tháng ${m}`
+  return `${dayOfMonth(date)} tháng ${Number(date.slice(5, 7))}`
 }
 
 /** Moves a YYYY-MM-DD date by whole days on the local calendar. */

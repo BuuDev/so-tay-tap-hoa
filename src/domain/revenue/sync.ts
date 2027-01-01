@@ -34,6 +34,18 @@ export function diffBook(before: Entry[], after: Entry[]): BookChange[] {
 }
 
 /**
+ * Those of `changes` nobody has touched since: the line is still as the change left it. Taking a change back
+ * must stop at these, or it would throw away what was written, or bring back what was removed, afterwards.
+ */
+export function standingChanges(current: Entry[], changes: readonly BookChange[]): BookChange[] {
+  const now = new Map(current.map((e) => [e.id, e]))
+  return changes.filter(({ id, entry }) => {
+    const there = now.get(id)
+    return there && entry ? sameEntry(there, entry) : !there && !entry
+  })
+}
+
+/**
  * Folds lines from the shared book into this device's book. A line this device changed and has not
  * sent yet (`pendingIds`) is left alone: it is sent next, and the shared book then keeps it.
  */

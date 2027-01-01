@@ -73,7 +73,10 @@ describe('R1 keepUpToDate', () => {
     const leaked = vi.fn()
     process.on('unhandledRejection', leaked)
     try {
-      const { update } = await start(true, vi.fn(async () => Promise.reject(new Error('offline'))))
+      const { update } = await start(
+        true,
+        vi.fn(async () => Promise.reject(new Error('offline'))),
+      )
       setVisibility('visible')
       // Unhandled rejections are reported after the microtasks are done.
       await new Promise((resolve) => setTimeout(resolve, 10))

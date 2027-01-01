@@ -44,7 +44,7 @@ export function dayCell(entries: Entry[], date: string, method: PaymentMethod): 
   const own = entries.filter((e) => e.date === date && e.method === method && e.scope !== 'month')
   const amount = own.reduce((sum, e) => sum + e.amount, 0)
   if (amount === 0) return { amount: 0, parts: [] }
-  const only = own.length === 1 ? own[0]! : null
+  const only = own.length === 1 ? own[0] : undefined
   if (only?.note.startsWith(SUM_NOTE)) {
     const parts = parseSum(only.note.slice(SUM_NOTE.length), 1)
     if (parts && parts.reduce((sum, part) => sum + part, 0) === amount) return { amount, parts }
@@ -80,9 +80,9 @@ export function groupDigits(text: string): string {
     .split('+')
     .map((piece) => {
       const match = /^(\s*)(\d[\d.]*)(,\d*)?(\s*)$/.exec(piece)
-      if (!match) return piece
-      const digits = match[2]!.replace(/\./g, '')
-      return `${match[1]}${digits.replace(/\B(?=(\d{3})+$)/g, '.')}${match[3] ?? ''}${match[4]}`
+      const digits = match?.[2]
+      if (!match || !digits) return piece
+      return `${match[1]}${digits.replace(/\./g, '').replace(/\B(?=(\d{3})+$)/g, '.')}${match[3] ?? ''}${match[4]}`
     })
     .join('+')
 }

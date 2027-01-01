@@ -1,0 +1,9 @@
+node_modules
+dist
+.claude
+.osdlc-kit
+.vercel
+.vitest
+supabase/.temp
+pnpm-lock.yaml
+*.md

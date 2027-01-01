@@ -65,9 +65,7 @@ describe('a book the server refuses', () => {
       {},
       {
         get: (_target, name) =>
-          name === 'then'
-            ? (done: (answer: unknown) => void) => done({ data: null, error })
-            : () => query,
+          name === 'then' ? (done: (answer: unknown) => void) => done({ data: null, error }) : () => query,
       },
     )
     return supabaseBook({ from: () => query, rpc: () => query } as unknown as SupabaseClient)
