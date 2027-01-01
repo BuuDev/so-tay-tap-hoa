@@ -25,4 +25,8 @@ export const {
   question,
   ask,
   monthMode,
+  onBookChanged,
+  onShopChanged,
+  receiveEntries,
+  receiveShop,
 } = createStore({ entries: localEntries, settings: localSettings })
