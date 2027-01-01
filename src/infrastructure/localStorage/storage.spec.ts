@@ -131,3 +131,19 @@ describe('AC-E saveEntries / loadEntries', () => {
     expect(loadEntries()).toEqual([])
   })
 })
+
+describe('R7 installHintHidden on the device', () => {
+  it('round-trips', () => {
+    saveSettings({ ...DEFAULT_SETTINGS, installHintHidden: true })
+    expect(loadSettings().installHintHidden).toBe(true)
+  })
+  it.each(['"true"', '1', 'null'])('reads a stored %s as false', (stored) => {
+    saveSettings({ ...DEFAULT_SETTINGS, shopName: 'A', installHintHidden: true })
+    for (const key of Object.keys(localStorage)) {
+      const raw = localStorage.getItem(key) ?? ''
+      expect(raw).toContain('"installHintHidden":true')
+      localStorage.setItem(key, raw.replace('"installHintHidden":true', `"installHintHidden":${stored}`))
+    }
+    expect(loadSettings()).toMatchObject({ shopName: 'A', installHintHidden: false })
+  })
+})
