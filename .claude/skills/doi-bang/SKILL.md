@@ -13,8 +13,9 @@ description: Thêm hoặc sửa bảng, cột, policy RLS, hàm SQL của Supaba
    Không sửa file đã chạy trên bất kỳ project nào; sai thì viết file mới để sửa.
 2. **Trong cùng file đó** phải có đủ:
    - `alter table … enable row level security`;
-   - policy riêng cho từng lệnh `select`, `insert`, `update`, `delete`, vai trò `authenticated`,
-     điều kiện `shop_id = (select auth.uid())`; `insert` và `update` có `with check`;
+   - policy riêng cho từng lệnh `select`, `insert`, `update`, vai trò `authenticated`, điều kiện
+     `shop_id = (select auth.uid())`; `insert` và `update` có `with check`. Không viết policy `delete`
+     và thu quyền `delete` của `authenticated`: không ai xoá thật được;
    - cột chủ sở hữu có `default auth.uid()` để client không phải tự gửi;
    - index cho cột dùng trong policy và trong câu kéo dữ liệu (`shop_id, updated_at`).
 3. **Tiền** là `bigint` đồng nguyên, có `check (amount > 0)`. **Ngày** là `date`. Thời điểm là `timestamptz`.
@@ -26,11 +27,20 @@ description: Thêm hoặc sửa bảng, cột, policy RLS, hàm SQL của Supaba
 7. **Thử trên project dev** trước. Ghi lại lệnh đã chạy và kết quả.
 8. **Giao `rls-auditor`** soát; sửa hết mục nó chứng minh được rồi mới báo xong.
 
+## Giới hạn đang có trong database (migration sau phải biết)
+
+- `entries`: mỗi lệnh chèn hoặc sửa tối đa 1.000 dòng, áp cho MỌI vai trò kể cả migration và SQL Editor.
+  Migration cần sửa nhiều dòng hơn thì chia lô, hoặc tạm tắt trigger giới hạn ngay trong migration đó rồi bật lại.
+- Mỗi tiệm tối đa 30.000 dòng và 5 MB ghi chú; `id` của dòng tối đa 64 byte; `shops.data` dưới 256 KB.
+- `auth.users.raw_user_meta_data` tối đa 4 KB.
+- Tài khoản bị khoá bị chặn đọc/ghi bằng policy `restrictive`; lỗi trả về là `42501` với chữ `account locked`,
+  app nhận diện đúng chuỗi này (`src/infrastructure/supabase/book.ts`) — đổi chữ thì phải đổi cả hai nơi.
+
 ## Không làm
 
 - Không chạy migration lên project production khi người dùng chưa yêu cầu đúng việc đó.
 - Không đưa khoá `service_role` hay mật khẩu database vào repo, file `.env` được commit, hay biến `VITE_*`.
-- Không tạo view, hàm `security definer` hay bảng công khai để "tra mã số thuế" — đó là đường dò tài khoản.
+- Không tạo view, hàm `security definer` hay bảng công khai để "tra số điện thoại" — đó là đường dò tài khoản.
 
 ## Báo cáo
 

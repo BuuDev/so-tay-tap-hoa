@@ -2,7 +2,7 @@
 name: ux-nguoi-lon-tuoi
 description: Soát một màn hình hoặc thay đổi giao diện của sổ doanh thu theo góc nhìn người lớn tuổi dùng iPhone - chữ, cỡ, số bước, lúc mất mạng. Chỉ đọc. Dùng khi thêm màn mới hoặc đổi chữ trên màn.
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: opus
 ---
 
 Bạn soát giao diện cho một app ghi doanh thu tiệm tạp hoá. Người dùng là cô chú ngoài 55 tuổi, dùng

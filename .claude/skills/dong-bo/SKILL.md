@@ -11,16 +11,19 @@ description: Luật của lớp đồng bộ sổ doanh thu giữa các máy qua
    chạy trên localStorage. Mất mạng, chưa đăng nhập, Supabase lỗi: người dùng vẫn ghi được và không thấy lỗi chặn.
 2. **Không bao giờ mất một dòng đã ghi.** Dòng chưa đẩy lên được thì nằm trong hàng chờ lưu ở localStorage,
    còn đó sau khi tắt app. Đăng xuất khi hàng chờ còn dòng phải hỏi lại.
-3. **Gộp theo từng dòng, theo `id`.** Hai máy cùng sửa một dòng: bản có `updated_at` của server mới hơn thắng.
-   Hai máy thêm hai dòng khác nhau: giữ cả hai.
-4. **Xoá là đặt `deleted_at`.** Dòng đã xoá ở máy này không được sống lại từ máy kia. Màn hình lọc bỏ dòng
-   có `deleted_at`; xuất Excel, in sổ, tính thuế cũng vậy.
+3. **Gộp theo từng dòng, theo `id`.** Hai máy cùng sửa một dòng: bản tài khoản nhận sau cùng thắng.
+   Hai máy thêm hai dòng khác nhau: giữ cả hai. Dòng máy này đã sửa mà chưa gửi thì không bị bản kéo về đè.
+4. **Xoá là đặt `deleted_at` trên tài khoản.** Sổ trên máy không giữ dòng đã xoá: lớp đồng bộ so sổ trước và
+   sau mỗi lần ghi (`diffBook`) để biết dòng nào bị bỏ, rồi gửi dấu xoá. Máy chỉ gửi dòng chính nó đã đổi,
+   nên bản cũ nằm trên máy khác không làm dòng đã xoá sống lại. Ngoại lệ có chủ ý: máy khác **sửa** đúng
+   dòng đó lúc chưa biết nó bị xoá thì bản sửa thắng (nhờ vậy nút "lấy lại như cũ" sau khi xoá vẫn chạy).
 5. **Kéo theo mốc.** Mỗi máy nhớ `updated_at` lớn nhất đã nhận và chỉ kéo dòng mới hơn mốc đó.
    Mốc chỉ tiến sau khi dòng đã ghi xong vào localStorage.
 6. **Đẩy lại được nhiều lần.** Đẩy là `upsert` theo `id`; gửi trùng không tạo dòng mới.
-7. **Lần đăng nhập đầu trên máy đã có sổ**: hỏi "Đưa sổ trên máy này lên tài khoản?". Đồng ý thì gộp
-   (luật 3), không ghi đè bên nào. Không đồng ý thì giữ nguyên sổ trên máy và không đăng nhập.
-8. **Đổi tài khoản trên cùng máy**: sổ của tài khoản trước không được lẫn sang tài khoản sau.
+7. **Lần đăng nhập đầu trên máy đã có sổ**: hỏi "Đưa sổ trên máy này lên tài khoản?". Đồng ý thì gộp:
+   dòng hai bên cùng có lấy theo tài khoản, dòng chỉ máy có được gửi lên. Không đồng ý thì giữ nguyên sổ trên máy và không đăng nhập.
+8. **Đổi tài khoản trên cùng máy**: hỏi lại, rồi máy chỉ còn sổ của tài khoản sau; sổ của tài khoản trước
+   không được lẫn sang. Đăng xuất không xoá sổ trên máy, và hàng chờ vẫn được giữ cho lần đăng nhập lại.
 9. **Cài đặt của tiệm** (tên, chủ hộ, mã số thuế, địa chỉ, mức thuế, `taxSteps`, `notebookTotals`, `daysOff`)
    đồng bộ; `fontScale`, `typingUnit`, `lastBackup` ở lại từng máy.
 
@@ -30,10 +33,14 @@ Mở app, quay lại tab, có mạng lại, và sau mỗi lần ghi (gom lại v
 
 ## Đặt code ở đâu
 
-- Luật gộp thuần (hai danh sách vào, một danh sách ra): `src/domain/`, không import gì ngoài domain, test ở đó.
-- Hàng chờ, mốc, lịch chạy: `src/application/`, nói chuyện qua cổng mới trong `ports.ts`.
-- Gọi Supabase: `src/infrastructure/supabase/`.
-- Chọn có bật đồng bộ hay không: `src/composition/store.ts`.
+- Luật gộp thuần: `src/domain/revenue/sync.ts` (`diffBook`, `applyRemote`, `joinBooks`) và phần cài đặt dùng
+  chung ở `src/domain/settings/settings.ts` (`SHARED_KEYS`, `joinSharedSettings`).
+- Hàng chờ, mốc, lịch chạy, luồng đăng nhập/gộp/đổi tài khoản: `src/application/sync.ts`, nói chuyện qua
+  `AuthGateway`, `RemoteBook`, `SyncStateRepository` trong `ports.ts`.
+- Store báo thay đổi của người dùng qua `onBookChanged` / `onShopChanged`; dữ liệu kéo về đi vào bằng
+  `receiveEntries` / `receiveShop` (không gọi lại listener, không hiện thông báo).
+- Gọi Supabase: `src/infrastructure/supabase/`. Hàng chờ lưu ở `localStorage` khoá `so-doanh-thu:sync:v1`.
+- Bật hay tắt đồng bộ: `src/composition/sync.ts` — thiếu `VITE_SUPABASE_URL` thì `sync` là `null`.
 
 ## Ca phải có test
 
