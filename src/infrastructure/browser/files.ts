@@ -1,8 +1,10 @@
 import type { DeliverResult, FileGateway } from '../../application/ports'
+import { isInstalled } from './install'
 
 /**
  * Hands a file to the person: the system share sheet where there is one (iPhone: Zalo, AirDrop, Files),
- * otherwise a plain download.
+ * otherwise a plain download. Opened from the home screen, a download may silently do nothing, so a share
+ * sheet that breaks there is reported as 'failed' instead.
  */
 export async function deliverFile(
   filename: string,
@@ -18,7 +20,8 @@ export async function deliverFile(
     } catch (error) {
       // Closing the share sheet is a choice, not a failure.
       if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled'
-      console.error('Không mở được bảng chia sẻ, chuyển sang tải tệp', error)
+      console.error('Không mở được bảng chia sẻ', error)
+      if (isInstalled()) return 'failed'
     }
   }
   const url = URL.createObjectURL(file)

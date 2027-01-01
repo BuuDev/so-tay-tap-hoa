@@ -3,6 +3,7 @@ import { PhCheckCircle } from '@phosphor-icons/vue'
 import { computed, ref, watch } from 'vue'
 import { formatVnd, monthBulkOf, setMonthBulk } from '../../domain/revenue'
 import { commitEntries, entries } from '../../composition/store'
+import { holdWhile, mayDrop } from '../unfinished'
 import AmountInput from './AmountInput.vue'
 
 const props = defineProps<{ yearMonth: string }>()
@@ -24,6 +25,18 @@ watch(
   },
   { immediate: true },
 )
+
+/** Amounts typed here that the book does not have yet. */
+function unsaved(): number[] {
+  const bulk = monthBulkOf(entries.value, props.yearMonth)
+  const typed: number[] = []
+  if (cash.value !== bulk.cash) typed.push(cash.value)
+  if (transfer.value !== bulk.transfer) typed.push(transfer.value)
+  return typed.filter((amount) => amount > 0)
+}
+
+holdWhile(() => unsaved().length > 0)
+defineExpose({ mayClose: () => mayDrop(unsaved()) })
 
 function submit() {
   const next = setMonthBulk(entries.value, props.yearMonth, { cash: cash.value, transfer: transfer.value })

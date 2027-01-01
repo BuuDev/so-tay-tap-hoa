@@ -41,7 +41,7 @@ function undo() {
   inset: auto 0.8rem calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 0.8rem);
   border: 0;
 }
-@media (min-width: 900px) {
+@media (min-width: 900px) and (min-height: 501px) {
   .toast:popover-open {
     inset: auto 1rem 1.5rem calc(var(--side-w) + 1rem);
   }

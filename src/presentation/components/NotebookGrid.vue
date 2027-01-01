@@ -1,6 +1,15 @@
 <script setup lang="ts">
-import { PhBank, PhCheckCircle, PhEquals, PhMoney, PhMoonStars, PhNotebook, PhWarning } from '@phosphor-icons/vue'
-import { computed, reactive, ref } from 'vue'
+import {
+  PhBank,
+  PhCheckCircle,
+  PhEquals,
+  PhMoney,
+  PhMoonStars,
+  PhNotebook,
+  PhPlus,
+  PhWarning,
+} from '@phosphor-icons/vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import {
   calendarOf,
   caretAfterGrouping,
@@ -32,9 +41,9 @@ import {
 const props = defineProps<{ yearMonth: string }>()
 
 const WEEKDAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN']
-const METHODS: { key: PaymentMethod; label: string }[] = [
-  { key: 'cash', label: 'Tiền mặt' },
-  { key: 'transfer', label: 'Chuyển khoản' },
+const METHODS: { key: PaymentMethod; label: string; short: string }[] = [
+  { key: 'cash', label: 'Tiền mặt', short: 'Mặt' },
+  { key: 'transfer', label: 'Chuyển khoản', short: 'Khoản' },
 ]
 
 const unit = computed(() => settings.typingUnit)
@@ -67,6 +76,8 @@ const progress = computed(() => monthProgress(entries.value, settings.daysOff, p
 // ----- Typing: the text of a cell while it has the cursor, and cells whose text could not be read -----
 const drafts = reactive<Record<string, string>>({})
 const invalid = reactive<Record<string, boolean>>({})
+/** The cell typed in last; the touch button for adding a figure sits under it. */
+const lastCell = ref('')
 const key = (date: string, method: PaymentMethod) => `${date}|${method}`
 
 /** The figures of a cell as they read in the box: in the chosen unit, with dots between thousands. */
@@ -76,7 +87,21 @@ function shown(date: string, method: PaymentMethod, parts: number[]): string {
   return drafts[key(date, method)] ?? boxText(parts)
 }
 
+/** The sum being typed on a day, worked out: "500 + 1.200" and "1.700.000 đ". Null for fewer than two figures. */
+function typedSum(date: string): { figures: string; total: string } | null {
+  const parts = parseSum(drafts[lastCell.value] ?? '', unit.value)
+  if (!lastCell.value.startsWith(`${date}|`) || !parts || parts.length < 2) return null
+  return {
+    figures: parts.map((part) => boxText([part])).join(' + '),
+    total: formatVnd(parts.reduce((a, b) => a + b, 0)),
+  }
+}
+
+const isTypingSum = (date: string, method: PaymentMethod) =>
+  lastCell.value === key(date, method) && typedSum(date) !== null
+
 function onFocus(date: string, method: PaymentMethod, parts: number[], event: FocusEvent) {
+  lastCell.value = key(date, method)
   drafts[key(date, method)] ??= boxText(parts)
   ;(event.target as HTMLInputElement).select()
 }
@@ -141,6 +166,33 @@ function onKey(event: KeyboardEvent, index: number, method: PaymentMethod) {
   ;(event.target as HTMLInputElement).blur()
 }
 
+/** Does what the "+" key does on a computer: the next figure typed is added to the ones in the cell. */
+function addFigure(date: string, method: PaymentMethod, index: number) {
+  const input = document.getElementById(`nb-${method}-${index}`) as HTMLInputElement
+  input.focus()
+  const text = input.value.trimEnd()
+  input.value = text === '' || text.endsWith('+') ? text : `${text}+`
+  input.setSelectionRange(input.value.length, input.value.length)
+  drafts[key(date, method)] = input.value
+  delete invalid[key(date, method)]
+}
+
+/** Leaves the box being typed in, which saves it: the phone may never bring this page back. */
+function leaveBox() {
+  const box = document.activeElement
+  if (box instanceof HTMLInputElement && box.id.startsWith('nb-')) box.blur()
+}
+
+function onHidden() {
+  if (document.visibilityState === 'hidden') leaveBox()
+}
+
+onMounted(() => document.addEventListener('visibilitychange', onHidden))
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', onHidden)
+  leaveBox()
+})
+
 function setUnit(value: 1 | 1000) {
   for (const k of Object.keys(drafts)) delete drafts[k]
   for (const k of Object.keys(invalid)) delete invalid[k]
@@ -193,7 +245,12 @@ async function dropBulk() {
       <PhNotebook weight="duotone" />
       Chép sổ tay {{ monthLabel }}
     </h3>
-    <p class="muted small">
+    <ul class="muted small for-touch touch-guide">
+      <li>Chạm vào ô của từng ngày rồi gõ số. Chạm sang ô khác là số được lưu.</li>
+      <li>Một ngày có nhiều số: gõ số đầu, bấm <strong>Thêm số nữa</strong>, gõ số sau.</li>
+      <li>Ngày không bán: bấm <strong>Nghỉ</strong>.</li>
+    </ul>
+    <p class="muted small for-keys">
       Gõ số của từng ngày rồi bấm Enter để xuống ngày kế tiếp; số được lưu ngay. Một ngày có nhiều dòng trong sổ
       thì gõ nối bằng dấu cộng, ví dụ <strong>500+300+1200</strong>. Ngày nghỉ bán thì bấm nút
       <strong>Nghỉ</strong> của ngày đó, hoặc gõ chữ <strong>n</strong> vào ô rồi Enter.
@@ -260,7 +317,7 @@ async function dropBulk() {
             inputmode="decimal"
             autocomplete="off"
             enterkeyhint="next"
-            :placeholder="method.label"
+            :placeholder="method.short"
             :aria-label="`${method.label} ngày ${row.day}`"
             :aria-invalid="invalid[key(row.date, method.key)] ? 'true' : undefined"
             @focus="onFocus(row.date, method.key, row[method.key].parts, $event)"
@@ -268,16 +325,34 @@ async function dropBulk() {
             @blur="onBlur(row.date, method.key, row[method.key].parts)"
             @keydown="onKey($event, index, method.key)"
           />
+          <!-- mousedown is held back so the box keeps the cursor and the keyboard stays up. -->
+          <button
+            v-if="lastCell === key(row.date, method.key)"
+            v-show="shown(row.date, method.key, row[method.key].parts).trim() !== ''"
+            type="button"
+            class="add-btn for-touch"
+            tabindex="-1"
+            :aria-label="`Thêm một số nữa vào ${method.label.toLowerCase()} ngày ${row.day}`"
+            @mousedown.prevent
+            @click="addFigure(row.date, method.key, index)"
+          >
+            <PhPlus weight="bold" />
+            Thêm số nữa
+          </button>
           <span v-if="invalid[key(row.date, method.key)]" class="under bad-text">Chỉ gõ số và dấu cộng</span>
-          <span v-else-if="row[method.key].parts.length > 1" class="under">
+          <span v-else-if="row[method.key].parts.length > 1 && !isTypingSum(row.date, method.key)" class="under">
             {{ row[method.key].parts.map(formatNumber).join(' + ') }}
           </span>
-          <span v-else-if="row[method.key].amount > 0" class="under">{{ formatVnd(row[method.key].amount) }}</span>
+          <span v-else-if="row[method.key].amount > 0 && !isTypingSum(row.date, method.key)" class="under">{{ formatVnd(row[method.key].amount) }}</span>
         </div>
         <div class="sum money" role="cell">
           <template v-if="row.cash.amount + row.transfer.amount > 0">
             {{ formatVnd(row.cash.amount + row.transfer.amount) }}
           </template>
+        </div>
+        <!-- Across both columns: one is too narrow for a whole sum in large type. -->
+        <div v-if="typedSum(row.date)" class="under typed" role="cell">
+          {{ typedSum(row.date)?.figures }} <span class="typed-total">= {{ typedSum(row.date)?.total }}</span>
         </div>
       </div>
     </div>
@@ -394,14 +469,16 @@ async function dropBulk() {
   color: var(--muted);
 }
 .off-btn {
-  justify-self: start;
+  width: 100%;
+  min-height: 44px;
   margin-top: 0.25rem;
-  padding: 0.15rem 0.45rem;
+  padding: 0.15rem 0.2rem;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
-  font-size: 0.72rem;
+  font-size: 0.85rem;
   font-weight: 600;
+  line-height: 1.15;
   color: var(--muted);
 }
 .off-btn[aria-pressed='true'] {
@@ -411,6 +488,47 @@ async function dropBulk() {
 }
 .off-btn:disabled {
   visibility: hidden;
+}
+/* A finger has no Enter, "+" or "n" key, and a keyboard needs no buttons for them. */
+.for-touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  .for-touch {
+    display: revert;
+  }
+  .add-btn.for-touch {
+    display: flex;
+  }
+  .for-keys {
+    display: none;
+  }
+}
+.touch-guide {
+  margin: 0;
+  padding-left: 1.3rem;
+}
+.touch-guide li + li {
+  margin-top: 0.35rem;
+}
+.add-btn {
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 44px;
+  padding: 0.2rem;
+  border: 2px solid var(--accent-soft);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: #7a3b0c;
+}
+.add-btn svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
 }
 .closed {
   grid-column: 2 / 4;
@@ -430,6 +548,7 @@ async function dropBulk() {
 }
 .cell {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.15rem;
 }
 .cell .input {
@@ -442,7 +561,7 @@ async function dropBulk() {
 .cell .input::placeholder {
   font-weight: 400;
   font-size: 0.8rem;
-  color: #a9b0aa;
+  color: var(--muted);
 }
 .cell .input.transfer:focus {
   border-color: var(--transfer);
@@ -458,6 +577,14 @@ async function dropBulk() {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+.typed {
+  grid-column: 2 / 4;
+  font-size: 0.85rem;
+}
+.typed-total {
+  display: inline-block;
+  white-space: nowrap;
 }
 .bad-text {
   color: var(--danger);
@@ -488,7 +615,7 @@ async function dropBulk() {
 .totals .money {
   font-size: 1.3rem;
 }
-@media (min-width: 900px) {
+@media (min-width: 900px) and (min-height: 501px) {
   .head {
     position: sticky;
     top: 0;
@@ -503,7 +630,18 @@ async function dropBulk() {
   .line {
     grid-template-columns: 3.6rem minmax(0, 1fr) minmax(0, 1fr);
   }
+  .cell .input {
+    padding-inline: 0.4rem;
+  }
+  .add-btn svg {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+  .typed {
+    grid-column: 1 / -1;
+  }
   .sum {
+    order: 1;
     grid-column: 2 / -1;
     padding-top: 0;
     font-size: 0.9rem;

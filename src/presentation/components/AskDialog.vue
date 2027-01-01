@@ -11,7 +11,9 @@ const open = computed(() => question.value !== null)
     <template v-if="question">
       <p>{{ question.text }}</p>
       <div class="row">
-        <button type="button" class="btn btn-lg grow" @click="question.answer(false)">Không</button>
+        <button type="button" class="btn btn-lg grow" @click="question.answer(false)">
+          {{ question.no ?? 'Không' }}
+        </button>
         <button
           type="button"
           :class="['btn btn-lg grow', question.danger ? 'btn-danger-solid' : 'btn-primary']"

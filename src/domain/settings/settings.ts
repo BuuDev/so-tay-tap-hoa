@@ -19,6 +19,8 @@ export interface Settings extends TaxRules {
   typingUnit: TypingUnit
   /** Days (YYYY-MM-DD) the shop was closed, so they do not count as days nobody wrote down. */
   daysOff: string[]
+  /** The suggestion to put the app on the home screen was put aside on this device. */
+  installHintHidden: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -33,6 +35,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notebookTotals: {},
   typingUnit: 1000,
   daysOff: [],
+  installHintHidden: false,
 }
 
 const isText = (value: unknown): value is string => typeof value === 'string'
@@ -66,6 +69,7 @@ export function normalizeSettings(data: unknown): Settings {
     }
   }
   if (v.typingUnit === 1 || v.typingUnit === 1000) settings.typingUnit = v.typingUnit
+  if (typeof v.installHintHidden === 'boolean') settings.installHintHidden = v.installHintHidden
   if (Array.isArray(v.daysOff)) {
     const days = v.daysOff.filter((day): day is string => isText(day) && /^\d{4}-\d{2}-\d{2}$/.test(day))
     settings.daysOff = [...new Set(days)].sort()
