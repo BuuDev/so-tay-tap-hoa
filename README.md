@@ -101,8 +101,10 @@ repo GitHub này.
   tự đổi theo.
 - Bản xem thử: mỗi nhánh đẩy lên có một địa chỉ riêng, phải đăng nhập Vercel mới mở được. Muốn thử code chưa đẩy lên
   thì chạy `vercel deploy --environment preview`.
-- Hai biến `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY` đặt cho Preview và Development, dùng project Supabase thử.
-- Production cố ý để trống hai biến đó: bản chạy thật chỉ lưu sổ trên máy, cho tới khi có project Supabase thật.
+- Hai biến `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY` đặt cho cả Production, Preview và Development, cùng trỏ vào
+  một project Supabase duy nhất: bản chạy thật, bản xem thử và `pnpm dev` dùng chung một database thật.
+- Muốn thử thì tạo một tiệm thử riêng ở trang quản trị, thử xong thì xoá tài khoản đó trong Supabase. Không thử bằng
+  tài khoản của tiệm thật.
 - `.vercelignore` giữ mọi tệp `.env*` (trừ `.env.example`) và các tệp riêng của máy không bị tải lên.
 
 ## Đưa lên iPhone của mẹ

@@ -24,8 +24,9 @@ description: Thêm hoặc sửa bảng, cột, policy RLS, hàm SQL của Supaba
 5. **Không xoá thật** dòng doanh thu: đặt `deleted_at`. Xem skill `dong-bo`.
 6. **Kiểu TypeScript** của dòng trong bảng đặt ở `src/infrastructure/supabase/`, kèm hàm chuyển qua lại
    với kiểu của `domain/`. `domain/` không biết tên cột.
-7. **Thử trên project dev** trước. Ghi lại lệnh đã chạy và kết quả.
-8. **Giao `rls-auditor`** soát; sửa hết mục nó chứng minh được rồi mới báo xong.
+7. **Không còn project dev**: database duy nhất là database thật. Soát kỹ file, `db push --dry-run`, rồi mới
+   chạy khi người dùng đã đồng ý trong lượt đó. Ghi lại lệnh đã chạy và kết quả.
+8. **Giao `rls-auditor`** soát file TRƯỚC khi chạy lên database; sửa hết mục nó chứng minh được rồi mới chạy.
 
 ## Giới hạn đang có trong database (migration sau phải biết)
 
@@ -38,7 +39,7 @@ description: Thêm hoặc sửa bảng, cột, policy RLS, hàm SQL của Supaba
 
 ## Không làm
 
-- Không chạy migration lên project production khi người dùng chưa yêu cầu đúng việc đó.
+- Không chạy migration lên database khi người dùng chưa yêu cầu đúng việc đó trong lượt hiện tại.
 - Không đưa khoá `service_role` hay mật khẩu database vào repo, file `.env` được commit, hay biến `VITE_*`.
 - Không tạo view, hàm `security definer` hay bảng công khai để "tra số điện thoại" — đó là đường dò tài khoản.
 

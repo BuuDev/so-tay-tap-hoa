@@ -63,8 +63,10 @@ Client Supabase chỉ được import trong `infrastructure/supabase/`.
 
 ## Phát hành
 
-- Theo skill `phat-hanh`. Deploy production và chạy migration lên project Supabase production chỉ làm
-  khi người dùng yêu cầu đúng việc đó trong lượt hiện tại.
+- Theo skill `phat-hanh`. Chỉ có một project Supabase và nó là database thật (người dùng chốt ngày 2027-01-02):
+  production, bản xem thử và `pnpm dev` đều dùng chung. Thử thì dùng tiệm thử riêng, xong thì xoá.
+- Merge vào `main` là deploy production. Việc đó, cùng migration / `config push` / `functions deploy` lên
+  Supabase, chỉ làm khi người dùng yêu cầu đúng việc đó trong lượt hiện tại.
 
 ## Chữ trên màn hình
 
