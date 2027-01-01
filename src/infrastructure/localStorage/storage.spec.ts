@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Entry } from '../../domain/revenue'
 import { DEFAULT_SETTINGS, normalizeSettings, type Settings } from '../../domain/settings/settings'
-import { loadEntries, loadSettings, saveEntries, saveSettings } from './bookStorage'
+import { loadEntries, saveEntries } from './entryStorage'
+import { loadSettings, saveSettings } from './settingsStorage'
 
 const custom: Settings = {
   ...DEFAULT_SETTINGS,

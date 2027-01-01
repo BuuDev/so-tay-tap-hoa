@@ -1,0 +1,94 @@
+.name {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.7rem;
+}
+/* A figure stays whole: when the two do not fit side by side, the second goes to its own line. */
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.3em;
+}
+.part {
+  white-space: nowrap;
+}
+/* Wide enough for one of those figures; with less room the button moves under them. */
+.line > .detail {
+  flex: 1 1 12rem;
+}
+/* Clear of the figures above it. */
+.parts + .state:not(:empty) {
+  margin-top: 0.3rem;
+}
+/* The buttons of a month move under its name together instead of one by one. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+/* Two or three buttons fill the line; the narrow sides keep two of them next to each other in the largest type. */
+.actions.several {
+  flex: 1 0 100%;
+  gap: 0.4rem;
+}
+.actions.several > * {
+  flex: 1 1 auto;
+  padding-inline: 0.35rem;
+}
+/* With room for it, every month is a line of a real table: the figures of a column stand under its name. */
+@media (min-width: 1024px) and (min-height: 501px) {
+  .line {
+    display: grid;
+    grid-template-columns: var(--month-columns);
+    align-items: center;
+    gap: 0.3rem 0.8rem;
+  }
+  .name,
+  .detail,
+  .parts {
+    display: contents;
+  }
+  .word {
+    display: none;
+  }
+  .part,
+  .name .money {
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    color: var(--ink);
+  }
+  .name .money {
+    grid-column: 4;
+  }
+  .name strong,
+  .part,
+  .name .money,
+  .actions {
+    grid-row: 1;
+  }
+  .state {
+    grid-column: 1 / 5;
+    grid-row: 2;
+  }
+  .state:empty {
+    display: none;
+  }
+  .actions {
+    grid-column: 5;
+  }
+  /* One above the other, beside both the figures and the line under them. */
+  .line:not(.unwritten-row) > .actions.several {
+    grid-row: 1 / 3;
+  }
+  .unwritten-row .state {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .unwritten-row .actions {
+    grid-column: 3 / -1;
+  }
+}

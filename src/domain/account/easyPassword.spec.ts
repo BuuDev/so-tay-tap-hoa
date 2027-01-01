@@ -13,7 +13,10 @@ const expectGood = (password: string) => {
 // Alternates between the smallest and the largest choice.
 const alternating = (first: 0 | 1): Pick => {
   let turn = first
-  return (n) => ((turn = turn ? 0 : 1) ? 0 : n - 1)
+  return (n) => {
+    turn = turn ? 0 : 1
+    return turn ? 0 : n - 1
+  }
 }
 // A small seeded generator (mulberry32), so a failure can be repeated.
 const seeded = (seed: number): Pick => {

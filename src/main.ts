@@ -3,13 +3,13 @@ import '@fontsource/be-vietnam-pro/500.css'
 import '@fontsource/be-vietnam-pro/600.css'
 import '@fontsource/be-vietnam-pro/700.css'
 import { createApp } from 'vue'
-import { startUpdates } from './composition/device'
-import App from './presentation/App.vue'
-import './presentation/style.css'
+import { askToKeepBook, startUpdates } from './composition/shop'
+import './presentation/shared/styles/tokens.css'
+import './presentation/shared/styles/base.css'
+import App from './presentation/shop/App.vue'
 
 createApp(App).mount('#app')
 
-// Asks the browser to keep the book even when the device runs low on space.
-navigator.storage?.persist?.().catch((error: unknown) => console.error('Không xin được quyền lưu bền', error))
+askToKeepBook()
 
 if (import.meta.env.PROD) startUpdates()

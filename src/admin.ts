@@ -4,6 +4,7 @@ import '@fontsource/be-vietnam-pro/600.css'
 import '@fontsource/be-vietnam-pro/700.css'
 import { createApp } from 'vue'
 import AdminApp from './presentation/admin/AdminApp.vue'
-import './presentation/style.css'
+import './presentation/shared/styles/tokens.css'
+import './presentation/shared/styles/base.css'
 
 createApp(AdminApp).mount('#app')

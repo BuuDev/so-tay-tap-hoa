@@ -2,8 +2,9 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import vue from '@vitejs/plugin-vue'
-import { defineConfig, type Plugin, type Rolldown } from 'vite'
-import { REMINDER_TIMES, dailyReminderIcs, reminderFile } from './src/domain/reminder/reminder'
+import type { Plugin, Rolldown } from 'vite'
+import { configDefaults, defineConfig } from 'vitest/config'
+import { REMINDER_TIMES, dailyReminderIcs, reminderFile } from './src/domain/reminder/reminder.ts'
 
 /** Every built file a page needs: itself, its scripts, and the styles and pictures those bring along. */
 function filesOf(bundle: Rolldown.OutputBundle, page: string): Set<string> {
@@ -122,4 +123,6 @@ export default defineConfig({
   base: './',
   build: { rolldownOptions: { input: { index: 'index.html', admin: 'admin.html' } } },
   plugins: [vue(), reminders(), offline()],
+  // .claude/worktrees/ holds copies of this repo made for other work; their tests are not this copy's.
+  test: { exclude: [...configDefaults.exclude, '.claude/**'] },
 })

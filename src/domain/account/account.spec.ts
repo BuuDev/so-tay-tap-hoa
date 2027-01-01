@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { isGuessablePassword, isPassword, isTaxCode, MIN_PASSWORD_LENGTH, normalizeTaxCode } from './account'
+import {
+  confirmsDelete,
+  deleteConfirmation,
+  isGuessablePassword,
+  isPassword,
+  isTaxCode,
+  MIN_PASSWORD_LENGTH,
+  normalizeTaxCode,
+} from './account'
 
 const digits = (n: number) => '0123456789'.repeat(3).slice(0, n)
 
@@ -71,5 +79,47 @@ describe('guessable password', () => {
   )
   it('AC-1 R6 does not call every password guessable when the phone number is empty', () => {
     expect(isGuessablePassword('tiemtaphoa2027', '')).toBe(false)
+  })
+})
+
+describe('confirming that a shop is erased', () => {
+  const ID = 'AbCdEf12-3456-4000-8000-000000000001'
+  const withPhone = { id: ID, phone: '0912345678' }
+  const withoutPhone = { id: ID, phone: '' }
+
+  it('asks for the phone number', () => {
+    expect(deleteConfirmation(withPhone)).toBe('0912345678')
+  })
+  it('asks for the first 8 characters of the id when there is no phone number', () => {
+    expect(deleteConfirmation(withoutPhone).toLowerCase()).toBe('abcdef12')
+  })
+  it.each([withPhone, withoutPhone])('is confirmed by typing exactly what it asks for: %j', (shop) => {
+    expect(confirmsDelete(shop, deleteConfirmation(shop))).toBe(true)
+  })
+  it.each(['0912 345 678', '0912.345.678', '0912-345-678', ' 0912345678 ', '+84 912 345 678', '84912345678'])(
+    'takes the phone number written as %j',
+    (typed) => {
+      expect(confirmsDelete(withPhone, typed)).toBe(true)
+    },
+  )
+  it.each(['0912345679', '091234567', '09123456789', '912345678', 'abcdef12', ID])(
+    'does not take %j for the phone number',
+    (typed) => {
+      expect(confirmsDelete(withPhone, typed)).toBe(false)
+    },
+  )
+  it.each(['abcdef12', 'ABCDEF12', 'AbCdEf12', '  abcdef12  '])('takes the start of the id written as %j', (typed) => {
+    expect(confirmsDelete(withoutPhone, typed)).toBe(true)
+  })
+  it.each(['abcdef1', 'abcdef123', 'abcdef13', ID, '0912345678'])(
+    'does not take %j for the start of the id',
+    (typed) => {
+      expect(confirmsDelete(withoutPhone, typed)).toBe(false)
+    },
+  )
+  it.each(['', ' ', '\t\n', '-', '. -'])('is never confirmed by %j', (typed) => {
+    expect(confirmsDelete(withPhone, typed)).toBe(false)
+    expect(confirmsDelete(withoutPhone, typed)).toBe(false)
+    expect(confirmsDelete({ id: '', phone: '' }, typed)).toBe(false)
   })
 })

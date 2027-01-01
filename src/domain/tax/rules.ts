@@ -1,4 +1,3 @@
-import { todayLocal } from '../shared/dates'
 import type { YearSummary } from '../revenue/summary'
 
 export interface TaxRules {
@@ -15,6 +14,22 @@ export const DEFAULT_RULES: TaxRules = {
   threshold: 1_000_000_000,
   vatRate: 1,
   pitRate: 0.5,
+}
+
+/** A yearly revenue that can stand as the threshold. */
+export function isTaxThreshold(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+}
+
+/** A tax rate is a percentage: 0 to 100. */
+export function isTaxRate(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100
+}
+
+/** A tax rate as typed, with a comma or a dot ("0,5"); null when it is not one. */
+export function parseTaxRate(text: string): number | null {
+  const value = Number(text.replace(',', '.'))
+  return text.trim() !== '' && isTaxRate(value) ? value : null
 }
 
 export interface ThresholdStatus {
@@ -62,6 +77,11 @@ export function crossingQuarter(summary: YearSummary, threshold: number): number
   return null
 }
 
+/** A year's revenue is final only once the year is over; before that it can still go over the threshold. */
+export function isYearEnded(year: number, today: string): boolean {
+  return year < Number(today.slice(0, 4))
+}
+
 /** Revenue of year N is reported by 31 January of year N + 1. */
 export function declarationDeadline(year: number): string {
   return `${year + 1}-01-31`
@@ -80,7 +100,7 @@ export function daysBetween(from: string, to: string): number {
  * The year whose revenue should be reported now: in January the year just ended,
  * otherwise the current year (still being written).
  */
-export function reportingYear(today: string = todayLocal()): number {
+export function reportingYear(today: string): number {
   const year = Number(today.slice(0, 4))
   return today.slice(5, 7) === '01' ? year - 1 : year
 }

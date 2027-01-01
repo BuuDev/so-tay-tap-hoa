@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { meansDayOff, monthProgress, setDayOff, type Entry } from '../../domain/revenue'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../../domain/settings/settings'
-import { loadSettings, saveSettings } from './bookStorage'
+import { loadSettings, saveSettings } from './settingsStorage'
 
 const entry = (over: Partial<Entry>): Entry => ({
   id: 'a',
@@ -81,12 +81,7 @@ describe('AC-L monthProgress', () => {
     expect(result).toEqual({ passed: 31, written: 2, off: 1, missing: march(4, 31) })
   })
   it('does not count a month total as a written day', () => {
-    const result = monthProgress(
-      [entry({ date: '2026-03-31', scope: 'month' })],
-      [],
-      '2026-03',
-      '2027-01-01',
-    )
+    const result = monthProgress([entry({ date: '2026-03-31', scope: 'month' })], [], '2026-03', '2027-01-01')
     expect(result).toMatchObject({ written: 0, passed: 31 })
     expect(result.missing).toContain('2026-03-31')
   })

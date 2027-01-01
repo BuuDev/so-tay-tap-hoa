@@ -131,7 +131,9 @@ describe('isEntry / parseBackup', () => {
   })
   it('throws on a file that is not a backup or holds a bad row', () => {
     expect(() => parseBackup('{"foo":1}')).toThrow()
-    expect(() => parseBackup(JSON.stringify([entry({}), { id: 'x' }]))).toThrow(/thứ 2/)
+    expect(() => parseBackup(JSON.stringify([entry({}), { id: 'x' }]))).toThrow(
+      expect.objectContaining({ problem: 'bad-entry', position: 2 }),
+    )
   })
 })
 

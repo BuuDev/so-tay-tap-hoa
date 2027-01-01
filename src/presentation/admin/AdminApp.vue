@@ -1,102 +1,57 @@
 <script setup lang="ts">
-import { PhSignIn, PhSignOut, PhWarningCircle } from '@phosphor-icons/vue'
-import { onMounted, ref } from 'vue'
+import { PhWarningCircle } from '@phosphor-icons/vue'
 import { admin } from '../../composition/admin'
-import { explain } from './problems'
-import ShopsPanel from './ShopsPanel.vue'
+import { BaseSheet, NoticeBar } from '../shared/components'
+import { CHANGE_PASSWORD_TEXTS } from './account/changePassword.texts'
+import ChangePasswordForm from './account/ChangePasswordForm.vue'
+import LoginView from './login/LoginView.vue'
+import { ADMIN_TEXTS } from './shared/admin.texts'
+import AdminHeader from './shared/AdminHeader.vue'
+import AdminNotice from './shared/AdminNotice.vue'
+import ShopsView from './shops/ShopsView.vue'
+import { useAdminApp } from './useAdminApp'
 
-const signedInAs = admin?.email ?? ref<string | null>(null)
-const email = ref('')
-const password = ref('')
-const busy = ref(admin !== null)
-const starting = ref(admin !== null)
-const problem = ref('')
-
-async function attempt(work: () => Promise<void>) {
-  busy.value = true
-  problem.value = ''
-  try {
-    await work()
-  } catch (error) {
-    problem.value = explain(error)
-  } finally {
-    busy.value = false
-  }
-}
-
-onMounted(async () => {
-  if (admin) await attempt(admin.start)
-  starting.value = false
-})
-
-async function signIn() {
-  if (!admin || busy.value) return
-  await attempt(() => admin!.signIn(email.value, password.value))
-  if (signedInAs.value !== null) password.value = ''
-}
-
-async function signOut() {
-  if (!admin || busy.value) return
-  await attempt(admin.signOut)
-}
+const { email, starting, busy, reason, notice, changingPassword, signedOut, signOut, passwordChanged } =
+  useAdminApp(admin)
 </script>
 
 <template>
   <div class="admin">
-    <header class="row between wrap">
-      <h1 class="page-title">Quản trị sổ doanh thu</h1>
-      <div v-if="signedInAs !== null" class="row">
-        <span class="muted small">{{ signedInAs }}</span>
-        <button type="button" class="btn btn-sm" :disabled="busy" @click="signOut">
-          <PhSignOut weight="duotone" />
-          Đăng xuất
-        </button>
-      </div>
-    </header>
+    <AdminHeader :email="email" :busy="busy" @change-password="changingPassword = true" @sign-out="signOut" />
 
-    <div v-if="!admin" class="notice">
-      <PhWarningCircle weight="duotone" />
-      <div>
-        Trang này chưa được cấu hình: bản build thiếu <code>VITE_SUPABASE_URL</code> hoặc
-        <code>VITE_SUPABASE_ANON_KEY</code>.
-      </div>
-    </div>
+    <main class="content">
+      <NoticeBar v-if="!admin" tone="warning" :title="ADMIN_TEXTS.notSetUp">
+        <template #icon><PhWarningCircle weight="duotone" aria-hidden="true" /></template>
+        {{ ADMIN_TEXTS.notSetUpWhy }}
+      </NoticeBar>
 
-    <p v-else-if="starting" class="muted" role="status">Đang mở…</p>
+      <p v-else-if="starting" class="muted" role="status">{{ ADMIN_TEXTS.starting }}</p>
 
-    <template v-else-if="signedInAs !== null">
-      <p v-if="problem" class="notice danger" role="alert">{{ problem }}</p>
-      <ShopsPanel :admin="admin" :when-signed-out="(why) => (problem = why)" />
-    </template>
+      <LoginView v-else-if="email === null" :admin="admin" :reason="reason" />
 
-    <form v-else class="card login" @submit.prevent="signIn">
-      <h2 class="card-title">Đăng nhập</h2>
-      <label class="field" for="admin-email">
-        Email
-        <input id="admin-email" v-model="email" class="input" type="email" autocomplete="username" required />
-      </label>
-      <label class="field" for="admin-password">
-        Mật khẩu
-        <input
-          id="admin-password"
-          v-model="password"
-          class="input"
-          type="password"
-          autocomplete="current-password"
-          required
-        />
-      </label>
-      <p v-if="problem" class="notice danger" role="alert">{{ problem }}</p>
-      <button type="submit" class="btn btn-primary" :disabled="busy">
-        <PhSignIn weight="duotone" />
-        {{ busy ? 'Đang làm…' : 'Đăng nhập' }}
-      </button>
-    </form>
+      <template v-else>
+        <AdminNotice v-if="notice" :notice="notice" @close="notice = null" />
+        <ShopsView :admin="admin" :when-signed-out="signedOut" />
+        <BaseSheet
+          :open="changingPassword"
+          :title="CHANGE_PASSWORD_TEXTS.title"
+          :close-label="ADMIN_TEXTS.close"
+          @close="changingPassword = false"
+        >
+          <ChangePasswordForm
+            :admin="admin"
+            :when-done="passwordChanged"
+            :when-signed-out="signedOut"
+            @cancel="changingPassword = false"
+          />
+        </BaseSheet>
+      </template>
+    </main>
   </div>
 </template>
 
 <style>
-/* Made for a computer, so smaller than the shop's app; "html" makes it win over style.css. */
+/* Made for a computer, so smaller than the shop's app; "html" makes it win over base.css. */
 html:root {
   font-size: 16px;
 }
@@ -104,13 +59,15 @@ html:root {
 
 <style scoped>
 .admin {
-  display: grid;
-  gap: 1.2rem;
-  max-width: 80rem;
-  margin: 0 auto;
-  padding: 1.5rem;
+  --admin-width: 92rem;
+  --admin-edge: clamp(0.9rem, 2.5vw, 2rem);
 }
-.login {
-  width: min(26rem, 100%);
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.2rem;
+  max-width: var(--admin-width);
+  margin: 0 auto;
+  padding: 1.5rem var(--admin-edge) 3rem;
 }
 </style>

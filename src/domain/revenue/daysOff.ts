@@ -1,4 +1,4 @@
-import { calendarOf } from './calendar'
+import { calendarOf, type CalendarDay } from './calendar'
 import type { Entry } from './entry'
 
 // ----- Days the shop was closed: nothing sold, and not a day someone forgot to write down -----
@@ -9,6 +9,11 @@ export function setDayOff(daysOff: string[], date: string, off: boolean): string
   if (off) days.add(date)
   else days.delete(date)
   return [...days].sort()
+}
+
+/** A day marked closed counts as closed only while nothing is written for it: money always wins over the mark. */
+export function isClosedDay(day: Pick<CalendarDay, 'date' | 'count'>, daysOff: string[]): boolean {
+  return day.count === 0 && daysOff.includes(day.date)
 }
 
 /** What someone types in a notebook cell to say the shop was closed that day. */
@@ -27,13 +32,12 @@ export interface MonthProgress {
 
 /** How complete a month is: each passed day is written, closed, or still missing. */
 export function monthProgress(entries: Entry[], daysOff: string[], yearMonth: string, today: string): MonthProgress {
-  const closed = new Set(daysOff)
   const progress: MonthProgress = { passed: 0, written: 0, off: 0, missing: [] }
   for (const day of calendarOf(entries, yearMonth)) {
     if (day.date > today) break
     progress.passed += 1
     if (day.count > 0) progress.written += 1
-    else if (closed.has(day.date)) progress.off += 1
+    else if (isClosedDay(day, daysOff)) progress.off += 1
     else progress.missing.push(day.date)
   }
   return progress

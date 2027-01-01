@@ -1,10 +1,13 @@
 import type { Entry } from './entry'
 
-export interface MonthTotal {
-  month: number
+export interface Totals {
   cash: number
   transfer: number
   total: number
+}
+
+export interface MonthTotal extends Totals {
+  month: number
 }
 
 export interface YearSummary {
@@ -23,6 +26,26 @@ export interface DayGroup {
   entries: Entry[]
 }
 
+/** Cash, transfer and both together of the entries given. */
+export function sumOf(entries: Entry[]): Totals {
+  const sum: Totals = { cash: 0, transfer: 0, total: 0 }
+  for (const entry of entries) {
+    sum[entry.method] += entry.amount
+    sum.total += entry.amount
+  }
+  return sum
+}
+
+/** Everything of one month ("YYYY-MM"), its whole-month total included. */
+export function monthTotals(entries: Entry[], yearMonth: string): Totals {
+  return sumOf(entries.filter((entry) => entry.date.startsWith(`${yearMonth}-`)))
+}
+
+/** The month that brought in the most; the first of them when several did. */
+export function bestMonth(summary: YearSummary): MonthTotal {
+  return summary.months.reduce((a, b) => (b.total > a.total ? b : a))
+}
+
 export function summarizeYear(entries: Entry[], year: number): YearSummary {
   const months: MonthTotal[] = Array.from({ length: 12 }, (_, i) => ({
     month: i + 1,
@@ -37,8 +60,7 @@ export function summarizeYear(entries: Entry[], year: number): YearSummary {
     month[entry.method] += entry.amount
     month.total += entry.amount
   }
-  const sum = (list: MonthTotal[], key: 'cash' | 'transfer' | 'total') =>
-    list.reduce((acc, m) => acc + m[key], 0)
+  const sum = (list: MonthTotal[], key: 'cash' | 'transfer' | 'total') => list.reduce((acc, m) => acc + m[key], 0)
   return {
     year,
     months,

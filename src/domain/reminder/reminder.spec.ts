@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { dailyReminderIcs, DEFAULT_REMINDER_TIME, reminderFile, REMINDER_TIMES } from './reminder'
 
 const times = [...REMINDER_TIMES]
-const unfolded = (ics: string) => ics.replaceAll('\r\n ', '').split('\r\n').filter((line) => line !== '')
+const unfolded = (ics: string) =>
+  ics
+    .replaceAll('\r\n ', '')
+    .split('\r\n')
+    .filter((line) => line !== '')
 
 // Lines strictly between BEGIN:name and END:name.
 const block = (lines: string[], name: string) => {

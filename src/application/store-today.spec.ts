@@ -1,6 +1,7 @@
 // R6: what the month and year screens show when the day changes while the app stays open.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { normalizeSettings } from '../domain/settings/settings'
+import { todayLocal } from '../domain/shared/dates'
 import { createStore } from './store'
 
 const openAt = (...date: [number, number, number]) => {
@@ -8,6 +9,7 @@ const openAt = (...date: [number, number, number]) => {
   return createStore({
     entries: { load: () => [], save: () => {} },
     settings: { load: () => normalizeSettings(null), save: () => {} },
+    clock: { now: () => new Date(), today: () => todayLocal(new Date()) },
   })
 }
 const moveTo = (store: ReturnType<typeof openAt>, ...date: [number, number, number]) => {
@@ -90,7 +92,11 @@ describe('S1 the unsaved draft when the day changes', () => {
     expect(store.todayDraft).toMatchObject(empty)
   })
   it.each(['today', 'yesterday'])('is dropped after two days or more when it was for %s', (day) => {
-    for (const date of [[2026, 3, 2], [2026, 4, 1], [2027, 2, 31]] as [number, number, number][]) {
+    for (const date of [
+      [2026, 3, 2],
+      [2026, 4, 1],
+      [2027, 2, 31],
+    ] as [number, number, number][]) {
       const store = openWith({ day, ...typed })
       moveTo(store, ...date)
       expect(store.todayDraft).toMatchObject(empty)
@@ -103,14 +109,21 @@ describe('S1 the unsaved draft when the day changes', () => {
     expect(store.todayDraft).toMatchObject(empty)
   })
   it.each(['today', 'yesterday'])('does not change on the same day or when the clock goes back, for %s', (day) => {
-    for (const date of [[2026, 2, 31], [2026, 2, 30], [2026, 1, 1]] as [number, number, number][]) {
+    for (const date of [
+      [2026, 2, 31],
+      [2026, 2, 30],
+      [2026, 1, 1],
+    ] as [number, number, number][]) {
       const store = openWith({ day, ...typed })
       moveTo(store, ...date)
       expect(store.todayDraft).toEqual({ day, ...typed })
     }
   })
   it.each(['today', 'yesterday'])('does not change when nothing is typed, for %s', (day) => {
-    for (const date of [[2026, 3, 1], [2026, 3, 2]] as [number, number, number][]) {
+    for (const date of [
+      [2026, 3, 1],
+      [2026, 3, 2],
+    ] as [number, number, number][]) {
       const store = openWith({ day, amount: 0, method: 'transfer', note: '' })
       moveTo(store, ...date)
       expect(store.todayDraft).toEqual({ day, amount: 0, method: 'transfer', note: '' })

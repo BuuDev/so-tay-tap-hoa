@@ -68,9 +68,7 @@ describe('applyRemote', () => {
     expect(applyRemote([], [remote({}, true)], none)).toEqual([])
   })
   it('AC-3 does not overwrite a line with an unsent edit', () => {
-    expect(applyRemote([entry({ amount: 7 })], [remote({ amount: 5 })], new Set(['a']))).toEqual([
-      entry({ amount: 7 }),
-    ])
+    expect(applyRemote([entry({ amount: 7 })], [remote({ amount: 5 })], new Set(['a']))).toEqual([entry({ amount: 7 })])
   })
   it('AC-3 does not drop a line with an unsent edit when the account removed it', () => {
     expect(applyRemote([entry({ amount: 7 })], [remote({}, true)], new Set(['a']))).toEqual([entry({ amount: 7 })])

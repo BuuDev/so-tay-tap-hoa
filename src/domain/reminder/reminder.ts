@@ -10,7 +10,11 @@ export function reminderFile(time: ReminderTime): string {
   return `nhac/${time.replace(':', '')}.ics`
 }
 
-const escapeText = (text: string) => text.replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\n/g, '\\n')
+const escapeText = (text: string) =>
+  text
+    .replace(/\\/g, '\\\\')
+    .replace(/([,;])/g, '\\$1')
+    .replace(/\n/g, '\\n')
 
 /** Calendar files allow 75 bytes a line; longer lines continue on the next one after a space. */
 function fold(line: string): string {
