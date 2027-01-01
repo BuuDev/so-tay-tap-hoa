@@ -36,6 +36,12 @@ function notebookGap(month: number, total: number): number | null {
 }
 
 const bulkMonth = ref<number | null>(null)
+const bulkForm = ref<InstanceType<typeof MonthBulkForm> | null>(null)
+async function closeBulk() {
+  if ((await bulkForm.value?.mayClose()) !== false) bulkMonth.value = null
+}
+// A new year can begin while the sheet is open; its figure must not land in that year.
+watch(viewYear, () => (bulkMonth.value = null))
 </script>
 
 <template>
@@ -190,9 +196,14 @@ const bulkMonth = ref<number | null>(null)
     <BaseSheet
       :open="bulkMonth !== null"
       :title="`Ghi bù tháng ${bulkMonth} năm ${viewYear}`"
-      @close="bulkMonth = null"
+      @close="closeBulk"
     >
-      <MonthBulkForm v-if="bulkMonth !== null" :year-month="yearMonth(bulkMonth)" @saved="bulkMonth = null" />
+      <MonthBulkForm
+        v-if="bulkMonth !== null"
+        ref="bulkForm"
+        :year-month="yearMonth(bulkMonth)"
+        @saved="bulkMonth = null"
+      />
     </BaseSheet>
   </div>
 </template>

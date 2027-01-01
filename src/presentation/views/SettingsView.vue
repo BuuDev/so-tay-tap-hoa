@@ -2,7 +2,9 @@
 import {
   PhBellRinging,
   PhDeviceMobile,
+  PhDotsThree,
   PhDownloadSimple,
+  PhExport,
   PhFloppyDisk,
   PhGear,
   PhPaperPlaneTilt,
@@ -16,11 +18,12 @@ import AccountCard from '../components/AccountCard.vue'
 import AmountInput from '../components/AmountInput.vue'
 import { displayDate } from '../../domain/revenue'
 import { DEFAULT_REMINDER_TIME, REMINDER_TIMES, reminderFile, type ReminderTime } from '../../domain/reminder/reminder'
-import { deliverFile } from '../../composition/device'
+import { deliverFile, isInstalled } from '../../composition/device'
 import type { FontScale } from '../../domain/settings/settings'
 import { DEFAULT_RULES } from '../../domain/tax'
 import { backupJson, entries, notify, restoreBackup, settings, today, updateSettings } from '../../composition/store'
 import { sync } from '../../composition/sync'
+import { holdWhile } from '../unfinished'
 
 const shop = reactive({
   shopName: settings.shopName,
@@ -33,6 +36,10 @@ const shop = reactive({
 watch(
   () => [settings.shopName, settings.ownerName, settings.taxCode, settings.address],
   ([shopName, ownerName, taxCode, address]) => Object.assign(shop, { shopName, ownerName, taxCode, address }),
+)
+
+holdWhile(() =>
+  (['shopName', 'ownerName', 'taxCode', 'address'] as const).some((key) => shop[key].trim() !== settings[key]),
 )
 
 /** The book is being kept on an account right now (signed in), not only on this device. */
@@ -70,6 +77,10 @@ async function sendBook() {
     'Sổ doanh thu cửa hàng',
   )
   if (result === 'cancelled') return
+  if (result === 'failed') {
+    notify('error', 'Chưa gửi được. Sổ vẫn còn trong máy. Hãy bấm Gửi sổ cho con lần nữa.')
+    return
+  }
   updateSettings(
     { lastBackup: today.value },
     result === 'shared' ? 'Đã gửi sổ đi.' : 'Đã tải sổ về máy. Hãy cất tệp này ở nơi an toàn.',
@@ -204,23 +215,40 @@ function resetRules() {
           </p>
         </section>
 
-        <section class="card">
+        <section v-if="!isInstalled()" id="install-guide" class="card">
           <h3 class="card-title">
             <PhDeviceMobile weight="duotone" />
-            Đưa ứng dụng ra màn hình chính
+            Đưa sổ ra màn hình chính
           </h3>
-          <ul class="plain small">
-            <li>
-              <strong>iPhone:</strong> mở trang này bằng Safari, bấm nút Chia sẻ ở thanh dưới, chọn "Thêm vào Màn
-              hình chính".
-            </li>
-            <li><strong>Máy Mac:</strong> trong Safari chọn Tệp, rồi "Thêm vào Dock".</li>
-            <li>Sau khi thêm, ứng dụng mở được cả khi không có mạng.</li>
-            <li>
-              Sổ ghi trong ứng dụng ở màn hình chính và sổ ghi trong Safari là hai sổ riêng. Hãy luôn mở từ biểu
-              tượng ở màn hình chính.
-            </li>
-          </ul>
+          <div v-if="entries.length > 0" class="guide-part">
+            <strong>Làm trước: giữ lại sổ đã ghi ở đây.</strong>
+            <p v-if="sync">
+              Có tài khoản thì đăng nhập ở phần Tài khoản, đợi hiện "Sổ đã được cất lên mạng".
+            </p>
+            <p>Không có tài khoản thì bấm "Gửi sổ cho con", rồi chọn "Lưu vào Tệp".</p>
+          </div>
+          <div class="guide-part">
+            <strong>Trên iPhone, iPad</strong>
+            <ol class="plain">
+              <li>Mở trang này bằng Safari (biểu tượng la bàn xanh).</li>
+              <li>
+                Bấm nút Chia sẻ <PhExport class="inline-icon" aria-hidden="true" />: hình vuông có mũi tên chỉ lên.
+                Không thấy thì bấm nút có ba chấm <PhDotsThree class="inline-icon" weight="bold" aria-hidden="true" />
+                trước.
+              </li>
+              <li>Kéo bảng lên, chọn "Thêm vào Màn hình chính".</li>
+              <li>Nếu có dòng "Mở dưới dạng ứng dụng web" thì để bật. Bấm "Thêm".</li>
+              <li>Từ nay luôn mở sổ bằng biểu tượng mới ở màn hình chính.</li>
+            </ol>
+          </div>
+          <div v-if="entries.length > 0" class="guide-part">
+            <strong>Mở sổ mới thấy trống?</strong>
+            <p>
+              Sổ cũ vẫn còn trong Safari. Vào Cài đặt<template v-if="sync">: đăng nhập cùng tài khoản, hoặc</template
+              ><template v-else>,</template> bấm "Nhận sổ từ tệp đã gửi" rồi chọn tệp vừa lưu.
+            </p>
+          </div>
+          <p><strong>Trên máy Mac:</strong> trong Safari chọn Tệp, rồi "Thêm vào Dock".</p>
         </section>
       </div>
 
@@ -308,6 +336,19 @@ function resetRules() {
 </template>
 
 <style scoped>
+#install-guide {
+  /* Clears the bar at the top when the Today screen sends the person here. */
+  scroll-margin-top: calc(5rem + env(safe-area-inset-top));
+}
+.guide-part {
+  display: grid;
+  gap: 0.45rem;
+}
+.inline-icon {
+  width: 1.35em;
+  height: 1.35em;
+  vertical-align: -0.3em;
+}
 .plain {
   display: grid;
   gap: 0.45rem;

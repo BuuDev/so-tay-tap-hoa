@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { PhCalendarDots, PhChartBar, PhClipboardText, PhGear, PhNotePencil } from '@phosphor-icons/vue'
-import { computed, onMounted, onUnmounted, watchEffect, type Component } from 'vue'
+import { PhArrowsClockwise, PhCalendarDots, PhChartBar, PhClipboardText, PhGear, PhNotePencil } from '@phosphor-icons/vue'
+import { computed, onMounted, onUnmounted, ref, watch, watchEffect, type Component } from 'vue'
 import storeImage from './assets/convenience_store_3d.png'
 import AskDialog from './components/AskDialog.vue'
 import LedgerPrint from './components/LedgerPrint.vue'
 import ToastBar from './components/ToastBar.vue'
-import { refreshToday, settings, view, type ViewName } from '../composition/store'
+import { newVersionReady, reloadPage } from '../composition/device'
+import { refreshToday, settings, todayDraft, view, type ViewName } from '../composition/store'
+import { unfinished } from './unfinished'
 import MonthView from './views/MonthView.vue'
 import SettingsView from './views/SettingsView.vue'
 import TaxView from './views/TaxView.vue'
@@ -31,12 +33,45 @@ function go(name: ViewName) {
   window.scrollTo({ top: 0 })
 }
 
-function onVisible() {
-  if (document.visibilityState === 'visible') refreshToday()
+// ----- The line about a new version: never in the way of typing, and never pushing the page down mid-read -----
+const versionShown = ref(false)
+const inField = ref(false)
+const isField = (target: unknown) => target instanceof Element && target.matches('input, textarea, select')
+const typing = computed(
+  () => inField.value || unfinished.value || todayDraft.amount > 0 || todayDraft.note.trim() !== '',
+)
+watch(typing, (yes) => {
+  if (yes) versionShown.value = false
+})
+
+/** Called only when the screen changes anyway: another tab, or the app coming back to the front. */
+function offerVersion() {
+  // A box removed while it had the cursor may never have reported losing it.
+  inField.value = isField(document.activeElement)
+  if (newVersionReady.value && !typing.value) versionShown.value = true
+}
+watch(view, offerVersion, { flush: 'post' })
+
+function onFocusMove(event: FocusEvent) {
+  inField.value = event.type === 'focusin' && isField(event.target)
 }
 
-onMounted(() => document.addEventListener('visibilitychange', onVisible))
-onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
+function onVisible() {
+  if (document.visibilityState !== 'visible') return
+  refreshToday()
+  offerVersion()
+}
+
+onMounted(() => {
+  document.addEventListener('visibilitychange', onVisible)
+  document.addEventListener('focusin', onFocusMove)
+  document.addEventListener('focusout', onFocusMove)
+})
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', onVisible)
+  document.removeEventListener('focusin', onFocusMove)
+  document.removeEventListener('focusout', onFocusMove)
+})
 </script>
 
 <template>
@@ -50,6 +85,11 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
     </header>
 
     <main>
+      <div v-if="versionShown" class="new-version" role="status">
+        <PhArrowsClockwise weight="bold" />
+        <span class="grow">Sổ có bản mới. Những gì đã ghi vẫn còn nguyên.</span>
+        <button type="button" class="btn btn-sm btn-primary" @click="reloadPage">Dùng bản mới</button>
+      </div>
       <component :is="current.page" />
     </main>
 

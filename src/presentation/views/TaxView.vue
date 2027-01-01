@@ -96,6 +96,7 @@ async function exportExcel() {
     `Doanh thu năm ${viewYear.value}`,
   )
   if (result === 'downloaded') notify('ok', 'Đã tải tệp Excel về máy.')
+  else if (result === 'failed') notify('error', 'Chưa gửi được tệp Excel. Sổ vẫn còn trong máy. Hãy bấm Xuất tệp Excel lần nữa.')
 }
 </script>
 

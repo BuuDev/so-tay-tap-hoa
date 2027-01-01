@@ -94,3 +94,22 @@ describe('joining settings the first time', () => {
     expect([...joinSharedSettings(local, nothing).daysOff].sort()).toEqual(['2026-01-01', '2026-01-02'])
   })
 })
+
+describe('R7 installHintHidden', () => {
+  it('is false by default', () => {
+    expect(normalizeSettings(null).installHintHidden).toBe(false)
+    expect(normalizeSettings({}).installHintHidden).toBe(false)
+  })
+  it.each([true, false])('keeps %s', (installHintHidden) => {
+    expect(normalizeSettings({ installHintHidden }).installHintHidden).toBe(installHintHidden)
+  })
+  it.each(['true', 1, null, {}, []])('takes %j as false', (installHintHidden) => {
+    expect(normalizeSettings({ installHintHidden }).installHintHidden).toBe(false)
+  })
+  it('stays on the device', () => {
+    const hidden = settings({ installHintHidden: true })
+    expect(SHARED_KEYS).not.toContain('installHintHidden')
+    expect(sharedSettings(hidden)).not.toHaveProperty('installHintHidden')
+    expect(sharedSettingsDiffer(settings(), hidden)).toBe(false)
+  })
+})

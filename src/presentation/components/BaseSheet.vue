@@ -13,17 +13,26 @@ function sync() {
   else if (!props.open && el.open) el.close()
 }
 
+function onCancel(event: Event) {
+  if (!event.cancelable) return // The browser closes it regardless; `onNativeClose` takes over.
+  event.preventDefault()
+  emit('close')
+}
+
+/** A browser may shut the dialog by itself, as on a second Esc. Whether it closes is the parent's answer. */
+function onNativeClose() {
+  if (!props.open || dialog.value?.open) return
+  sync()
+  emit('close')
+}
+
 onMounted(sync)
 watch(() => props.open, sync)
-
-/** A tap on the dark area around the sheet closes it. */
-function onBackdrop(event: MouseEvent) {
-  if (event.target === dialog.value) emit('close')
-}
 </script>
 
 <template>
-  <dialog ref="dialog" class="sheet" :aria-label="title" @cancel.prevent="emit('close')" @click="onBackdrop">
+  <!-- A tap on the dark area around the sheet does nothing: it is too easy to hit while typing. -->
+  <dialog ref="dialog" class="sheet" :aria-label="title" @cancel="onCancel" @close="onNativeClose">
     <template v-if="open">
       <div class="sheet-head">
         <h2>{{ title }}</h2>

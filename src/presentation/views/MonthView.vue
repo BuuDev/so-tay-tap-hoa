@@ -11,7 +11,7 @@ import {
   PhNotebook,
   PhStack,
 } from '@phosphor-icons/vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import BaseSheet from '../components/BaseSheet.vue'
 import EntryForm from '../components/EntryForm.vue'
 import EntryList from '../components/EntryList.vue'
@@ -56,6 +56,7 @@ const isOff = (date: string) => settings.daysOff.includes(date)
 // ----- One day, opened from the calendar -----
 const openDate = ref<string | null>(null)
 const editing = ref<Entry | null>(null)
+const dayForm = ref<InstanceType<typeof EntryForm> | null>(null)
 const openEntries = computed(() =>
   entries.value.filter((e) => e.date === openDate.value && e.scope !== 'month'),
 )
@@ -66,7 +67,17 @@ function openDay(date: string) {
   openDate.value = date
 }
 
+async function closeDay() {
+  if ((await dayForm.value?.mayClose()) !== false) openDate.value = null
+}
+
 const bulkOpen = ref(false)
+const bulkForm = ref<InstanceType<typeof MonthBulkForm> | null>(null)
+async function closeBulk() {
+  if ((await bulkForm.value?.mayClose()) !== false) bulkOpen.value = false
+}
+// A new month can begin while the sheet is open; its figure must not land in that month.
+watch(viewMonth, () => (bulkOpen.value = false))
 </script>
 
 <template>
@@ -189,7 +200,7 @@ const bulkOpen = ref(false)
       </div>
     </div>
 
-    <BaseSheet :open="openDate !== null" :title="openDate ? longDate(openDate) : ''" @close="openDate = null">
+    <BaseSheet :open="openDate !== null" :title="openDate ? longDate(openDate) : ''" @close="closeDay">
       <template v-if="openDate">
         <section v-if="openEntries.length > 0" class="card">
           <EntryList :items="openEntries" @edit="editing = $event" />
@@ -211,6 +222,7 @@ const bulkOpen = ref(false)
         <section class="card">
           <h3 class="card-title">{{ editing ? 'Sửa khoản đã ghi' : 'Ghi thêm cho ngày này' }}</h3>
           <EntryForm
+            ref="dayForm"
             :date="openDate"
             :editing="editing"
             id-prefix="day"
@@ -218,11 +230,12 @@ const bulkOpen = ref(false)
             @cancel="editing = null"
           />
         </section>
+        <button type="button" class="btn btn-lg btn-block" @click="closeDay">Đóng</button>
       </template>
     </BaseSheet>
 
-    <BaseSheet :open="bulkOpen" :title="`Số tổng ${title.toLowerCase()}`" @close="bulkOpen = false">
-      <MonthBulkForm :year-month="viewMonth" @saved="bulkOpen = false" />
+    <BaseSheet :open="bulkOpen" :title="`Số tổng ${title.toLowerCase()}`" @close="closeBulk">
+      <MonthBulkForm ref="bulkForm" :year-month="viewMonth" @saved="bulkOpen = false" />
     </BaseSheet>
   </div>
 </template>

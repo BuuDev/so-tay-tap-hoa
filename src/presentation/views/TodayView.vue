@@ -1,23 +1,38 @@
 <script setup lang="ts">
 import {
-  PhClockCountdown,
+  PhDeviceMobile,
   PhLockKey,
   PhNotePencil,
   PhPaperPlaneTilt,
   PhReceipt,
 } from '@phosphor-icons/vue'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import cartImage from '../assets/shopping_cart_3d.png'
 import storeImage from '../assets/convenience_store_3d.png'
 import EntryForm from '../components/EntryForm.vue'
 import EntryList from '../components/EntryList.vue'
 import { addDays, displayDate, formatVnd, longDate, summarizeYear, type Entry } from '../../domain/revenue'
 import { daysBetween, declarationDeadline, reportingYear } from '../../domain/tax'
-import { entries, settings, today, view, viewMonth, viewYear } from '../../composition/store'
+import { isUninstalledOnIphone } from '../../composition/device'
+import {
+  entries,
+  notify,
+  settings,
+  today,
+  todayDraft,
+  updateSettings,
+  view,
+  viewMonth,
+  viewYear,
+} from '../../composition/store'
 import { sync } from '../../composition/sync'
 
-const which = ref<'today' | 'yesterday'>('today')
-const date = computed(() => (which.value === 'today' ? today.value : addDays(today.value, -1)))
+// Typing survives a look at another screen; with nothing typed, the form opens afresh on today.
+if (todayDraft.amount === 0 && todayDraft.note === '') {
+  todayDraft.day = 'today'
+  todayDraft.method = 'cash'
+}
+const date = computed(() => (todayDraft.day === 'today' ? today.value : addDays(today.value, -1)))
 const editing = ref<Entry | null>(null)
 watch(date, () => (editing.value = null))
 
@@ -49,6 +64,19 @@ const backupDue = computed(() => {
   return settings.lastBackup === '' || daysBetween(settings.lastBackup, today.value) >= 30
 })
 
+const suggestInstall = computed(() => isUninstalledOnIphone() && !settings.installHintHidden)
+
+function hideInstallHint() {
+  if (!updateSettings({ installHintHidden: true })) return
+  notify('ok', 'Khi cần, vào Cài đặt, xem phần Đưa sổ ra màn hình chính.')
+}
+
+async function openInstallGuide() {
+  view.value = 'settings'
+  await nextTick()
+  document.getElementById('install-guide')?.scrollIntoView({ block: 'start' })
+}
+
 function openTax() {
   if (due.value) viewYear.value = due.value.year
   view.value = 'tax'
@@ -75,16 +103,12 @@ function startEdit(entry: Entry) {
       </div>
     </section>
 
-    <div v-if="due" class="notice">
-      <PhClockCountdown weight="duotone" />
-      <div>
-        <strong v-if="due.days >= 0">
-          Còn {{ due.days }} ngày để báo doanh thu năm {{ due.year }} cho thuế
-        </strong>
-        <strong v-else>Đã quá hạn báo doanh thu năm {{ due.year }} cho thuế</strong>
-        <p class="small">Hạn cuối là ngày {{ displayDate(declarationDeadline(due.year)) }}.</p>
-        <button type="button" class="btn btn-sm" @click="openTax">Xem cách làm từng bước</button>
-      </div>
+    <!-- Kept short on purpose: in January it must not push the amount box under the tab bar. -->
+    <div v-if="due" class="notice tax-due">
+      <strong v-if="due.days >= 0">Còn {{ due.days }} ngày báo thuế năm {{ due.year }}</strong>
+      <strong v-else>Đã quá hạn báo thuế năm {{ due.year }}</strong>
+      <span class="small">Hạn {{ displayDate(declarationDeadline(due.year)) }}</span>
+      <button type="button" class="btn btn-sm" @click="openTax">Xem cách báo</button>
     </div>
 
     <div class="cols">
@@ -97,12 +121,17 @@ function startEdit(entry: Entry) {
           <button
             type="button"
             class="seg-btn"
-            :aria-pressed="which === 'yesterday'"
-            @click="which = 'yesterday'"
+            :aria-pressed="todayDraft.day === 'yesterday'"
+            @click="todayDraft.day = 'yesterday'"
           >
             Hôm qua
           </button>
-          <button type="button" class="seg-btn" :aria-pressed="which === 'today'" @click="which = 'today'">
+          <button
+            type="button"
+            class="seg-btn"
+            :aria-pressed="todayDraft.day === 'today'"
+            @click="todayDraft.day = 'today'"
+          >
             Hôm nay
           </button>
           <button type="button" class="seg-btn" aria-pressed="false" @click="otherDay">
@@ -114,6 +143,7 @@ function startEdit(entry: Entry) {
           :date="date"
           :editing="editing"
           id-prefix="today"
+          :draft="todayDraft"
           @saved="editing = null"
           @cancel="editing = null"
         />
@@ -124,7 +154,7 @@ function startEdit(entry: Entry) {
           <div class="row between">
             <h3 class="card-title">
               <PhReceipt weight="duotone" />
-              {{ which === 'today' ? 'Đã ghi hôm nay' : 'Đã ghi hôm qua' }}
+              {{ todayDraft.day === 'today' ? 'Đã ghi hôm nay' : 'Đã ghi hôm qua' }}
             </h3>
             <span class="money">{{ formatVnd(dayTotal) }}</span>
           </div>
@@ -160,6 +190,20 @@ function startEdit(entry: Entry) {
           <div>Tài khoản đang bị khoá nên sổ chưa được cất lên mạng. Hãy hỏi người cài ứng dụng.</div>
         </div>
 
+        <div v-if="suggestInstall" class="notice info">
+          <PhDeviceMobile weight="duotone" />
+          <div>
+            <p>Thêm sổ ra màn hình chính để lần sau chạm một cái là mở.</p>
+            <p v-if="entries.length > 0">
+              Sổ đã ghi ở đây không tự sang theo. Hãy xem cách mang sổ sang trước.
+            </p>
+            <div class="row wrap install-actions">
+              <button type="button" class="btn btn-sm" @click="openInstallGuide">Chỉ cách thêm</button>
+              <button type="button" class="btn btn-sm" @click="hideInstallHint">Không cần</button>
+            </div>
+          </div>
+        </div>
+
         <div v-if="backupDue" class="notice info">
           <PhPaperPlaneTilt weight="duotone" />
           <div>
@@ -174,6 +218,26 @@ function startEdit(entry: Entry) {
 </template>
 
 <style scoped>
+.tax-due {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem 0.5rem;
+  padding: 0.5rem 0.7rem;
+}
+.tax-due strong {
+  flex: 1 0 100%;
+  font-size: 0.94rem;
+}
+.tax-due .btn {
+  margin-top: 0;
+}
+.install-actions {
+  gap: 0 0.5rem;
+}
+.install-actions .btn {
+  padding-inline: 0.6rem;
+}
 .hero {
   display: flex;
   align-items: center;

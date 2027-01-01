@@ -20,7 +20,8 @@ export interface SettingsRepository {
   save(settings: Settings): void
 }
 
-export type DeliverResult = 'shared' | 'downloaded' | 'cancelled'
+/** 'failed': nothing left the app. */
+export type DeliverResult = 'shared' | 'downloaded' | 'cancelled' | 'failed'
 
 /** Handing files and text to the person using the device. */
 export interface FileGateway {

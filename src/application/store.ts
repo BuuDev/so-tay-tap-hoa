@@ -1,5 +1,5 @@
 import { reactive, ref } from 'vue'
-import { mergeEntries, parseBackup, setDayOff, todayLocal, type Entry } from '../domain/revenue'
+import { addDays, mergeEntries, parseBackup, setDayOff, todayLocal, type Entry, type PaymentMethod } from '../domain/revenue'
 import { normalizeSettings, sharedSettingsDiffer, type Settings, type SharedSettings } from '../domain/settings/settings'
 import type { EntryRepository, SettingsRepository } from './ports'
 
@@ -15,7 +15,16 @@ export interface Question {
   title: string
   text: string
   yes: string
+  /** The button that declines; "Không" when left out. */
+  no?: string
   danger?: boolean
+}
+
+/** What is typed in the form for a new entry and not written to the book yet. */
+export interface EntryDraft {
+  amount: number
+  method: PaymentMethod
+  note: string
 }
 
 export interface StorePorts {
@@ -80,8 +89,20 @@ export function createStore(ports: StorePorts) {
     return true
   }
 
+  /** When a new month or year has begun, screens showing the one that was current move on with it. */
   function refreshToday(): void {
+    const before = today.value
     today.value = todayLocal()
+    if (viewMonth.value === before.slice(0, 7)) viewMonth.value = today.value.slice(0, 7)
+    if (viewYear.value === Number(before.slice(0, 4))) viewYear.value = Number(today.value.slice(0, 4))
+    if (today.value > before) moveDraftOn(today.value === addDays(before, 1))
+  }
+
+  /** Keeps unsaved typing on the day it was meant for, or drops it once the form can no longer offer that day. */
+  function moveDraftOn(byOneDay: boolean): void {
+    if (todayDraft.amount === 0 && todayDraft.note === '') return
+    if (byOneDay && todayDraft.day === 'today') todayDraft.day = 'yesterday'
+    else Object.assign(todayDraft, { day: 'today', amount: 0, method: 'cash', note: '' })
   }
 
   let toastTimer: ReturnType<typeof setTimeout> | undefined
@@ -224,6 +245,14 @@ export function createStore(ports: StorePorts) {
   /** How the Month screen shows a month: the calendar, or the table for copying a paper notebook in. */
   const monthMode = ref<'calendar' | 'notebook'>('calendar')
 
+  /** The Today screen's unsaved typing, kept while the person looks at another screen. Never stored. */
+  const todayDraft = reactive<EntryDraft & { day: 'today' | 'yesterday' }>({
+    day: 'today',
+    amount: 0,
+    method: 'cash',
+    note: '',
+  })
+
   return {
     entries,
     settings,
@@ -244,6 +273,7 @@ export function createStore(ports: StorePorts) {
     question,
     ask,
     monthMode,
+    todayDraft,
     onBookChanged,
     onShopChanged,
     receiveEntries,
