@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   PhClockCountdown,
+  PhLockKey,
   PhNotePencil,
   PhPaperPlaneTilt,
   PhReceipt,
@@ -13,6 +14,7 @@ import EntryList from '../components/EntryList.vue'
 import { addDays, displayDate, formatVnd, longDate, summarizeYear, type Entry } from '../../domain/revenue'
 import { daysBetween, declarationDeadline, reportingYear } from '../../domain/tax'
 import { entries, settings, today, view, viewMonth, viewYear } from '../../composition/store'
+import { sync } from '../../composition/sync'
 
 const which = ref<'today' | 'yesterday'>('today')
 const date = computed(() => (which.value === 'today' ? today.value : addDays(today.value, -1)))
@@ -35,7 +37,14 @@ const due = computed(() => {
   return { year: target, days: daysBetween(today.value, declarationDeadline(target)) }
 })
 
+// The book belongs to an account but nobody is signed in: it is quietly no longer being put online.
+const signedOut = computed(() => sync?.status.value === 'signed-out')
+const locked = computed(() => sync?.status.value === 'locked')
+const hasAccount = computed(() => sync !== null && sync.account.value !== null)
+
 const backupDue = computed(() => {
+  // Signed in or out, most of the book is on the account, so "only on this device" would be untrue.
+  if (hasAccount.value) return false
   if (entries.value.length === 0) return false
   return settings.lastBackup === '' || daysBetween(settings.lastBackup, today.value) >= 30
 })
@@ -136,6 +145,20 @@ function startEdit(entry: Entry) {
             <strong>{{ formatVnd(summary.total) }}</strong>
           </div>
         </section>
+
+        <div v-if="signedOut" class="notice">
+          <PhPaperPlaneTilt weight="duotone" />
+          <div>
+            <strong>Sổ chưa được cất lên mạng</strong>
+            <p class="small">Máy này đã đăng xuất. Vẫn ghi sổ được, nhưng phải đăng nhập lại thì sổ mới được cất.</p>
+            <button type="button" class="btn btn-sm" @click="view = 'settings'">Đăng nhập lại</button>
+          </div>
+        </div>
+
+        <div v-if="locked" class="notice">
+          <PhLockKey weight="duotone" />
+          <div>Tài khoản đang bị khoá nên sổ chưa được cất lên mạng. Hãy hỏi người cài ứng dụng.</div>
+        </div>
 
         <div v-if="backupDue" class="notice info">
           <PhPaperPlaneTilt weight="duotone" />

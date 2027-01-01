@@ -13,6 +13,7 @@
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^6.0.2",
     "@phosphor-icons/vue": "^2.2.1",
+    "@supabase/supabase-js": "^2.121.0",
     "vue": "^3.5.48"
   },
   "devDependencies": {
@@ -20,6 +21,7 @@
     "@vue/test-utils": "^2.6.0",
     "happy-dom": "^21.0.4",
     "sharp": "^0.35.6",
+    "supabase": "^3.8.0",
     "typescript": "^5.9.3",
     "vite": "^8.4.6",
     "vitest": "^5.1.2",

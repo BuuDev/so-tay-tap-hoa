@@ -72,3 +72,61 @@ export function normalizeSettings(data: unknown): Settings {
   }
   return settings
 }
+
+/** The part of the settings that describes the shop, and so is the same on every device of the account. */
+export const SHARED_KEYS = [
+  'shopName',
+  'ownerName',
+  'taxCode',
+  'address',
+  'threshold',
+  'vatRate',
+  'pitRate',
+  'taxSteps',
+  'notebookTotals',
+  'daysOff',
+] as const
+
+export type SharedSettings = Pick<Settings, (typeof SHARED_KEYS)[number]>
+
+/** Takes the shared part out of the settings, as a copy. */
+export function sharedSettings(settings: Settings): SharedSettings {
+  const all = normalizeSettings(settings)
+  return Object.fromEntries(SHARED_KEYS.map((key) => [key, all[key]])) as SharedSettings
+}
+
+const sameShared = (a: SharedSettings, b: SharedSettings) => JSON.stringify(a) === JSON.stringify(b)
+
+/** True when two settings describe the shop differently (font size and the like do not count). */
+export function sharedSettingsDiffer(a: Settings, b: Settings): boolean {
+  return !sameShared(sharedSettings(a), sharedSettings(b))
+}
+
+/**
+ * The first time a device joins an account: closed days are added together, notebook totals and the
+ * shop's details fill each other's gaps (this device first), and the tax rates come from the account.
+ */
+export function joinSharedSettings(local: Settings, remote: unknown): SharedSettings {
+  const mine = sharedSettings(local)
+  // A new account has nothing yet: this device's settings become the account's.
+  if (typeof remote !== 'object' || remote === null) return mine
+  const raw = remote as Record<string, unknown>
+  const theirs = sharedSettings(normalizeSettings(remote))
+  const taxSteps: Record<string, string[]> = { ...theirs.taxSteps }
+  for (const [year, steps] of Object.entries(mine.taxSteps)) {
+    taxSteps[year] = [...new Set([...(taxSteps[year] ?? []), ...steps])]
+  }
+  return {
+    shopName: mine.shopName || theirs.shopName,
+    ownerName: mine.ownerName || theirs.ownerName,
+    taxCode: mine.taxCode || theirs.taxCode,
+    address: mine.address || theirs.address,
+    // The account's rates, where it has set any; an account that never did keeps this device's.
+    threshold: 'threshold' in raw ? theirs.threshold : mine.threshold,
+    vatRate: 'vatRate' in raw ? theirs.vatRate : mine.vatRate,
+    pitRate: 'pitRate' in raw ? theirs.pitRate : mine.pitRate,
+    taxSteps,
+    notebookTotals: { ...theirs.notebookTotals, ...mine.notebookTotals },
+    daysOff: [...new Set([...mine.daysOff, ...theirs.daysOff])].sort(),
+  }
+}

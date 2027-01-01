@@ -42,6 +42,71 @@ pnpm test         # kiểm tra phần tính toán
 pnpm run build    # bản chạy thật nằm trong dist/
 ```
 
+## Tài khoản: cùng một sổ trên điện thoại và máy tính
+
+Trong Cài đặt có mục **Tài khoản**. Đăng nhập bằng số điện thoại và mật khẩu; từ đó sổ tự được cất lên mạng,
+và máy nào đăng nhập cùng số điện thoại cũng thấy cùng một sổ.
+
+- Ứng dụng không có chỗ tự đăng ký: tài khoản do người quản trị tạo.
+- Số điện thoại gõ có dấu cách, dấu chấm, gạch nối hay dạng `+84…` đều được. Mã số thuế không liên quan tới đăng
+  nhập, chỉ là một ô trong Thông tin cửa hàng để in lên đầu sổ.
+- Không có tài khoản, hoặc đang mất mạng, vẫn ghi sổ như thường. Có mạng lại thì máy tự cất lên.
+- Lần đầu đăng nhập trên máy đã có sổ, ứng dụng hỏi có gộp sổ trên máy vào tài khoản không.
+- Đăng xuất không xoá sổ trên máy.
+- Cỡ chữ và cách gõ số là của từng máy; thông tin cửa hàng, mức thuế, ngày nghỉ, tổng sổ tay thì dùng chung.
+- Mục Tài khoản chỉ hiện khi bản build có `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY` (xem `.env.example`).
+
+### Dựng phần máy chủ (một lần cho mỗi project Supabase)
+
+1. Tạo project Supabase (nên chọn Singapore). Nối repo với project: `pnpm exec supabase link --project-ref <mã project>`.
+2. Cấu hình đăng nhập nằm trong `supabase/config.jsonc`. Xem trước bằng `pnpm exec supabase config diff --remote`, rồi đưa
+   lên bằng `pnpm exec supabase config push --remote`. Tệp này đặt ba điều, có thể kiểm lại trong mục Authentication:
+   - **Tắt "Allow new users to sign up"**: không ai tự tạo tài khoản được.
+   - **BẬT "Confirm email"** và "Secure email change": để tiệm không tự đổi được địa chỉ nội bộ sinh từ số điện thoại.
+     Tài khoản do trang quản trị tạo đã được xác nhận sẵn nên vẫn đăng nhập được ngay.
+   - Mật khẩu dài ít nhất 8 ký tự.
+3. Tạo bảng và quyền: `pnpm exec supabase db push --remote --dry-run` để xem trước, rồi chạy lại không có `--dry-run`.
+   Cũng có thể dán lần lượt các tệp trong `supabase/migrations/` vào SQL Editor.
+4. Đưa phần quản trị lên: `pnpm exec supabase functions deploy admin --remote --use-api` (giữ nguyên việc kiểm tra JWT).
+5. Tạo người quản trị đầu tiên: vào Authentication, Users, Add user, dùng email thật, mật khẩu dài và chọn
+   "Auto Confirm User"; rồi trong SQL Editor thêm id của người đó vào bảng `admins`. Tài khoản nào không có trong bảng
+   này đều được coi là một tiệm.
+6. Chép `.env.example` thành `.env.local`, điền Project URL và khoá anon (Settings, API). Không dùng khoá `service_role`.
+
+### Hạn mức mỗi tiệm
+
+Mỗi tiệm cất được tối đa 30.000 dòng (tính cả dòng đã xoá) và 5 MB ghi chú, để một tiệm không làm đầy database chung.
+Vượt mức thì máy chủ từ chối với lỗi `shop quota exceeded`; sổ trên máy của tiệm vẫn còn và vẫn ghi được, chỉ là những
+khoản mới chưa cất lên mạng được.
+
+Ngoài ra máy chủ giới hạn từng lần ghi:
+
+- Một lệnh ghi hoặc sửa tối đa 1.000 dòng, quá thì bị từ chối với lỗi `too many rows in one write`. Ứng dụng gửi mỗi
+  lần 500 dòng.
+- Mã của một dòng (`id`) dài tối đa 64 byte. Mã do ứng dụng sinh dài nhất 36 ký tự.
+- Mỗi tiệm ghi từng lệnh một; lệnh nào phải chờ quá 3 giây thì bị từ chối, ứng dụng tự gửi lại sau.
+- Phần thông tin một tài khoản tự ghi về mình (`user_metadata`) tối đa 4 KB.
+
+### Trang quản trị
+
+Mở `/admin.html` trên máy tính, đăng nhập bằng email quản trị. Ở đó tạo tài khoản cho tiệm, đặt lại mật khẩu, khoá và
+mở khoá, xem danh sách tiệm. Trang không hiện số tiền của tiệm nào và không có chức năng xoá tài khoản.
+
+## Đưa lên Vercel
+
+Project Vercel tên `so-doanh-thu-tap-hoa` (framework Vite, lệnh build `pnpm run build`, thư mục `dist`), đã nối với
+repo GitHub này.
+
+- Bản chạy thật: https://so-doanh-thu-tap-hoa.vercel.app, ai có địa chỉ cũng mở được. Đẩy code lên `main` là bản này
+  tự đổi theo.
+- Bản xem thử: mỗi nhánh đẩy lên có một địa chỉ riêng, phải đăng nhập Vercel mới mở được. Muốn thử code chưa đẩy lên
+  thì chạy `vercel deploy --environment preview`.
+- Hai biến `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY` đặt cho cả Production, Preview và Development, cùng trỏ vào
+  một project Supabase duy nhất: bản chạy thật, bản xem thử và `pnpm dev` dùng chung một database thật.
+- Muốn thử thì tạo một tiệm thử riêng ở trang quản trị, thử xong thì xoá tài khoản đó trong Supabase. Không thử bằng
+  tài khoản của tiệm thật.
+- `.vercelignore` giữ mọi tệp `.env*` (trừ `.env.example`) và các tệp riêng của máy không bị tải lên.
+
 ## Đưa lên iPhone của mẹ
 
 iPhone không cài được bằng tệp, nên ứng dụng phải nằm ở một địa chỉ web có HTTPS. Bản build là các tệp tĩnh,

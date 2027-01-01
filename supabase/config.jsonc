@@ -1,0 +1,18 @@
+{
+  // Only what this app changes from Supabase's defaults. `supabase config push` leaves everything else alone.
+  "project_id": "so-tay-tap-hoa",
+  "auth": {
+    // Accounts are created by an administrator only, through the `admin` function.
+    "enable_signup": false,
+    // Checked by the server too, not only by the sign-up screen.
+    "minimum_password_length": 8,
+    "email": {
+      // Each account signs in with an address made up from its phone number. Nobody can confirm a change of
+      // that address, so a shop cannot move its account to another one. The `admin` function creates
+      // accounts already confirmed, so they can sign in at once.
+      "enable_confirmations": true,
+      // A change would have to be confirmed from the current address too, and that one has no inbox.
+      "double_confirm_changes": true
+    }
+  }
+}

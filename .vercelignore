@@ -1,0 +1,12 @@
+# Không bao giờ tải lên Vercel
+.env*
+!.env.example
+supabase/functions/.env
+*.local
+supabase/.temp
+node_modules
+dist
+.claude
+.osdlc-kit
+.vercel
+.DS_Store

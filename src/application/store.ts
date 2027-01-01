@@ -1,6 +1,6 @@
 import { reactive, ref } from 'vue'
 import { mergeEntries, parseBackup, setDayOff, todayLocal, type Entry } from '../domain/revenue'
-import { normalizeSettings, type Settings } from '../domain/settings/settings'
+import { normalizeSettings, sharedSettingsDiffer, type Settings, type SharedSettings } from '../domain/settings/settings'
 import type { EntryRepository, SettingsRepository } from './ports'
 
 export type ViewName = 'today' | 'month' | 'year' | 'tax' | 'settings'
@@ -38,6 +38,48 @@ export function createStore(ports: StorePorts) {
   const viewMonth = ref(today.value.slice(0, 7))
   const viewYear = ref(Number(today.value.slice(0, 4)))
 
+  // ----- Whoever keeps the book in step with an account listens here; nobody listens when there is no account -----
+
+  type BookListener = (before: Entry[], after: Entry[]) => void
+  const bookListeners: BookListener[] = []
+  const shopListeners: (() => void)[] = []
+
+  /** Calls `listener` after every change a person makes to the book on this device. */
+  function onBookChanged(listener: BookListener): void {
+    bookListeners.push(listener)
+  }
+
+  /** Calls `listener` after a person changes the shop's details, tax rates, closed days or notebook totals. */
+  function onShopChanged(listener: () => void): void {
+    shopListeners.push(listener)
+  }
+
+  /** Puts in the book as the account has it. Not a person's change: nobody is told, listeners are not called. */
+  function receiveEntries(next: Entry[]): boolean {
+    try {
+      ports.entries.save(next)
+    } catch (error) {
+      console.error(error)
+      return false
+    }
+    entries.value = next
+    return true
+  }
+
+  /** Puts in the shop's details as the account has them. Listeners are not called. */
+  function receiveShop(shop: SharedSettings): boolean {
+    const before = { ...settings }
+    Object.assign(settings, shop)
+    try {
+      ports.settings.save(settings)
+    } catch (error) {
+      console.error(error)
+      Object.assign(settings, before)
+      return false
+    }
+    return true
+  }
+
   function refreshToday(): void {
     today.value = todayLocal()
   }
@@ -71,12 +113,14 @@ export function createStore(ports: StorePorts) {
       return false
     }
     entries.value = next
+    for (const listener of bookListeners) listener(previous, next)
     notify('ok', okText, undoable ? () => commitEntries(previous, 'Đã lấy lại như cũ.') : undefined)
     return true
   }
 
   /** Saves a change made while typing a whole table in: no message each time, only when the save fails. */
   function commitQuietly(next: Entry[]): boolean {
+    const previous = entries.value
     try {
       ports.entries.save(next)
     } catch (error) {
@@ -85,6 +129,7 @@ export function createStore(ports: StorePorts) {
       return false
     }
     entries.value = next
+    for (const listener of bookListeners) listener(previous, next)
     return true
   }
 
@@ -106,6 +151,7 @@ export function createStore(ports: StorePorts) {
       notify('error', SAVE_FAILED)
       return false
     }
+    if (sharedSettingsDiffer(before, settings)) for (const listener of shopListeners) listener()
     if (okText) notify('ok', okText)
     return true
   }
@@ -198,5 +244,9 @@ export function createStore(ports: StorePorts) {
     question,
     ask,
     monthMode,
+    onBookChanged,
+    onShopChanged,
+    receiveEntries,
+    receiveShop,
   }
 }

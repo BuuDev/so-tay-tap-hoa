@@ -9,8 +9,10 @@ import {
   PhShieldCheck,
   PhStorefront,
   PhTextAa,
+  PhWarningCircle,
 } from '@phosphor-icons/vue'
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
+import AccountCard from '../components/AccountCard.vue'
 import AmountInput from '../components/AmountInput.vue'
 import { displayDate } from '../../domain/revenue'
 import { DEFAULT_REMINDER_TIME, REMINDER_TIMES, reminderFile, type ReminderTime } from '../../domain/reminder/reminder'
@@ -18,6 +20,7 @@ import { deliverFile } from '../../composition/device'
 import type { FontScale } from '../../domain/settings/settings'
 import { DEFAULT_RULES } from '../../domain/tax'
 import { backupJson, entries, notify, restoreBackup, settings, today, updateSettings } from '../../composition/store'
+import { sync } from '../../composition/sync'
 
 const shop = reactive({
   shopName: settings.shopName,
@@ -25,6 +28,18 @@ const shop = reactive({
   taxCode: settings.taxCode,
   address: settings.address,
 })
+
+// The shop's details can arrive from another device of the same account while this screen is open.
+watch(
+  () => [settings.shopName, settings.ownerName, settings.taxCode, settings.address],
+  ([shopName, ownerName, taxCode, address]) => Object.assign(shop, { shopName, ownerName, taxCode, address }),
+)
+
+/** The book is being kept on an account right now (signed in), not only on this device. */
+const onAccount = computed(() => sync !== null && sync.account.value !== null && sync.status.value !== 'signed-out')
+/** The book belongs to an account, but this device is signed out of it. */
+const signedOut = computed(() => sync?.status.value === 'signed-out')
+const locked = computed(() => sync?.status.value === 'locked')
 
 function saveShop() {
   updateSettings(
@@ -156,7 +171,16 @@ function resetRules() {
             <PhPaperPlaneTilt weight="duotone" />
             Gửi sổ đi cất
           </h3>
-          <p class="muted small">
+          <p v-if="locked" class="muted small">
+            Tài khoản đang bị khoá nên sổ chưa được cất lên mạng. Nên gửi một bản cho con giữ, qua Zalo hoặc AirDrop.
+          </p>
+          <p v-else-if="onAccount" class="muted small">
+            Sổ được cất lên mạng. Vẫn nên gửi thêm một bản cho con giữ, qua Zalo hoặc AirDrop.
+          </p>
+          <p v-else-if="signedOut" class="muted small">
+            Máy này đã đăng xuất nên sổ chưa được cất lên mạng. Hãy đăng nhập lại, hoặc gửi một bản cho con giữ.
+          </p>
+          <p v-else class="muted small">
             Sổ chỉ nằm trong máy này, không gửi lên mạng. Mỗi tháng nên gửi một bản cho con giữ, qua Zalo hoặc
             AirDrop, để lỡ hỏng máy hay xoá nhầm ứng dụng thì không mất.
           </p>
@@ -201,6 +225,8 @@ function resetRules() {
       </div>
 
       <div class="stack">
+        <AccountCard v-if="sync" />
+
         <form class="card" @submit.prevent="saveShop">
           <h3 class="card-title">
             <PhStorefront weight="duotone" />
@@ -263,9 +289,16 @@ function resetRules() {
           </form>
         </details>
 
-        <div class="notice ok">
-          <PhShieldCheck weight="duotone" />
-          <div class="small">
+        <div :class="['notice', { ok: !signedOut }]">
+          <component :is="signedOut ? PhWarningCircle : PhShieldCheck" weight="duotone" />
+          <div v-if="onAccount" class="small">
+            Sổ nằm trong máy này và được cất lên tài khoản của cửa hàng. Chỉ ai có số điện thoại và mật khẩu mới xem được.
+          </div>
+          <div v-else-if="signedOut" class="small">
+            Sổ thuộc một tài khoản nhưng máy này đã đăng xuất. Đăng nhập lại để sổ tiếp tục được cất lên mạng.
+          </div>
+          <div v-else-if="sync" class="small">Không đăng nhập vẫn ghi sổ được. Sổ khi đó chỉ nằm trong máy này.</div>
+          <div v-else class="small">
             Ứng dụng không cần đăng nhập và không gửi số liệu đi đâu. Mọi thứ nằm trong máy này.
           </div>
         </div>
