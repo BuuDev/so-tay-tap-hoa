@@ -24,6 +24,9 @@ description: Luật của lớp đồng bộ sổ doanh thu giữa các máy qua
    dòng hai bên cùng có lấy theo tài khoản, dòng chỉ máy có được gửi lên. Không đồng ý thì giữ nguyên sổ trên máy và không đăng nhập.
 8. **Đổi tài khoản trên cùng máy**: hỏi lại, rồi máy chỉ còn sổ của tài khoản sau; sổ của tài khoản trước
    không được lẫn sang. Đăng xuất không xoá sổ trên máy, và hàng chờ vẫn được giữ cho lần đăng nhập lại.
+   Ngoại lệ: tài khoản sau có id khác nhưng CÙNG số điện thoại hợp lệ (cửa hàng bị xoá rồi tạo lại) thì không
+   phải đổi tài khoản: hỏi và gộp như điều 7, không bỏ dòng nào trên máy. Hai tài khoản đều không có số thì không
+   coi là cùng số.
 9. **Cài đặt của tiệm** (tên, chủ hộ, mã số thuế, địa chỉ, mức thuế, `taxSteps`, `notebookTotals`, `daysOff`)
    đồng bộ; `fontScale`, `typingUnit`, `lastBackup` ở lại từng máy.
 
