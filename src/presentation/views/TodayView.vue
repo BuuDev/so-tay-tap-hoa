@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {
-  PhClockCountdown,
   PhDeviceMobile,
   PhLockKey,
   PhNotePencil,
@@ -104,16 +103,12 @@ function startEdit(entry: Entry) {
       </div>
     </section>
 
-    <div v-if="due" class="notice">
-      <PhClockCountdown weight="duotone" />
-      <div>
-        <strong v-if="due.days >= 0">
-          Còn {{ due.days }} ngày để báo doanh thu năm {{ due.year }} cho thuế
-        </strong>
-        <strong v-else>Đã quá hạn báo doanh thu năm {{ due.year }} cho thuế</strong>
-        <p class="small">Hạn cuối là ngày {{ displayDate(declarationDeadline(due.year)) }}.</p>
-        <button type="button" class="btn btn-sm" @click="openTax">Xem cách báo thuế</button>
-      </div>
+    <!-- Kept short on purpose: in January it must not push the amount box under the tab bar. -->
+    <div v-if="due" class="notice tax-due">
+      <strong v-if="due.days >= 0">Còn {{ due.days }} ngày báo thuế năm {{ due.year }}</strong>
+      <strong v-else>Đã quá hạn báo thuế năm {{ due.year }}</strong>
+      <span class="small">Hạn {{ displayDate(declarationDeadline(due.year)) }}</span>
+      <button type="button" class="btn btn-sm" @click="openTax">Xem cách báo</button>
     </div>
 
     <div class="cols">
@@ -223,6 +218,20 @@ function startEdit(entry: Entry) {
 </template>
 
 <style scoped>
+.tax-due {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem 0.5rem;
+  padding: 0.5rem 0.7rem;
+}
+.tax-due strong {
+  flex: 1 0 100%;
+  font-size: 0.94rem;
+}
+.tax-due .btn {
+  margin-top: 0;
+}
 .install-actions {
   gap: 0 0.5rem;
 }
