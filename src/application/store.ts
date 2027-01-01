@@ -1,0 +1,202 @@
+import { reactive, ref } from 'vue'
+import { mergeEntries, parseBackup, setDayOff, todayLocal, type Entry } from '../domain/revenue'
+import { normalizeSettings, type Settings } from '../domain/settings/settings'
+import type { EntryRepository, SettingsRepository } from './ports'
+
+export type ViewName = 'today' | 'month' | 'year' | 'tax' | 'settings'
+
+export interface Toast {
+  kind: 'ok' | 'error'
+  text: string
+  undo?: () => void
+}
+
+export interface Question {
+  title: string
+  text: string
+  yes: string
+  danger?: boolean
+}
+
+export interface StorePorts {
+  entries: EntryRepository
+  settings: SettingsRepository
+}
+
+/**
+ * The state of the app and everything a person can do to the book. It reads and writes through
+ * `ports`, and knows nothing about where the book is actually kept.
+ */
+export function createStore(ports: StorePorts) {
+  const entries = ref<Entry[]>(ports.entries.load())
+  const settings = reactive<Settings>(ports.settings.load())
+  const view = ref<ViewName>('today')
+  const toast = ref<Toast | null>(null)
+
+  /** Today on the device's calendar. Refreshed when the app comes back to the front, so it survives midnight. */
+  const today = ref(todayLocal())
+  const viewMonth = ref(today.value.slice(0, 7))
+  const viewYear = ref(Number(today.value.slice(0, 4)))
+
+  function refreshToday(): void {
+    today.value = todayLocal()
+  }
+
+  let toastTimer: ReturnType<typeof setTimeout> | undefined
+
+  function notify(kind: Toast['kind'], text: string, undo?: () => void): void {
+    clearTimeout(toastTimer)
+    toast.value = { kind, text, undo }
+    toastTimer = setTimeout(() => (toast.value = null), undo ? 8000 : 5000)
+  }
+
+  function dismissToast(): void {
+    clearTimeout(toastTimer)
+    toast.value = null
+  }
+
+  const SAVE_FAILED = 'Không lưu được. Bộ nhớ của máy đã đầy hoặc trình duyệt đang chặn việc lưu.'
+
+  /**
+   * Every change to the book goes through here, so a failed save is reported instead of lost quietly.
+   * With `undoable`, the message offers to put the book back as it was.
+   */
+  function commitEntries(next: Entry[], okText: string, undoable = false): boolean {
+    const previous = entries.value
+    try {
+      ports.entries.save(next)
+    } catch (error) {
+      console.error(error)
+      notify('error', SAVE_FAILED)
+      return false
+    }
+    entries.value = next
+    notify('ok', okText, undoable ? () => commitEntries(previous, 'Đã lấy lại như cũ.') : undefined)
+    return true
+  }
+
+  /** Saves a change made while typing a whole table in: no message each time, only when the save fails. */
+  function commitQuietly(next: Entry[]): boolean {
+    try {
+      ports.entries.save(next)
+    } catch (error) {
+      console.error(error)
+      notify('error', SAVE_FAILED)
+      return false
+    }
+    entries.value = next
+    return true
+  }
+
+  /** Marks a day as closed (nothing sold) or takes the mark away. */
+  function markDayOff(date: string, off: boolean): boolean {
+    if (settings.daysOff.includes(date) === off) return true
+    return updateSettings({ daysOff: setDayOff(settings.daysOff, date, off) })
+  }
+
+  /** Changes settings and saves them. Returns false (and reports) when the save fails. */
+  function updateSettings(patch: Partial<Settings>, okText?: string): boolean {
+    const before = { ...settings }
+    Object.assign(settings, patch)
+    try {
+      ports.settings.save(settings)
+    } catch (error) {
+      console.error(error)
+      Object.assign(settings, before)
+      notify('error', SAVE_FAILED)
+      return false
+    }
+    if (okText) notify('ok', okText)
+    return true
+  }
+
+  /** The whole book as a backup file: every entry plus the shop's details. */
+  function backupJson(): string {
+    const { shopName, ownerName, taxCode, address } = settings
+    return JSON.stringify(
+      {
+        app: 'so-doanh-thu',
+        exportedAt: new Date().toISOString(),
+        shop: { shopName, ownerName, taxCode, address },
+        daysOff: settings.daysOff,
+        notebookTotals: settings.notebookTotals,
+        entries: entries.value,
+      },
+      null,
+      2,
+    )
+  }
+
+  /**
+   * Adds a backup file to the book. The shop's details come along only where this device has none yet.
+   * Returns how many entries the file held; throws when the file is not a backup.
+   */
+  function restoreBackup(json: string): number {
+    const incoming = parseBackup(json)
+    const data: unknown = JSON.parse(json)
+    const shop = Array.isArray(data) ? null : (data as { shop?: unknown } | null)?.shop
+    if (!commitEntries(mergeEntries(entries.value, incoming), `Đã nhận ${incoming.length} khoản từ tệp.`)) {
+      throw new Error('Không lưu được dữ liệu vào máy này.')
+    }
+    // Closed days and notebook totals travel with the book: closed days are added, totals fill the gaps.
+    if (!Array.isArray(data) && typeof data === 'object' && data !== null) {
+      const theirs = normalizeSettings(data)
+      const daysOff = [...new Set([...settings.daysOff, ...theirs.daysOff])].sort()
+      const notebookTotals = { ...theirs.notebookTotals, ...settings.notebookTotals }
+      if (theirs.daysOff.length > 0 || Object.keys(theirs.notebookTotals).length > 0) {
+        updateSettings({ daysOff, notebookTotals })
+      }
+    }
+    if (shop) {
+      const theirs = normalizeSettings(shop)
+      const patch: Partial<Settings> = {}
+      for (const key of ['shopName', 'ownerName', 'taxCode', 'address'] as const) {
+        if (settings[key] === '' && theirs[key] !== '') patch[key] = theirs[key]
+      }
+      if (Object.keys(patch).length > 0) updateSettings(patch)
+    }
+    return incoming.length
+  }
+
+  // ----- A yes/no question asked in a large dialog, in place of the browser's own small confirm box -----
+
+
+  const question = ref<(Question & { answer: (yes: boolean) => void }) | null>(null)
+
+  function ask(q: Question): Promise<boolean> {
+    return new Promise((resolve) => {
+      question.value = {
+        ...q,
+        answer: (yes) => {
+          question.value = null
+          resolve(yes)
+        },
+      }
+    })
+  }
+
+  /** How the Month screen shows a month: the calendar, or the table for copying a paper notebook in. */
+  const monthMode = ref<'calendar' | 'notebook'>('calendar')
+
+  return {
+    entries,
+    settings,
+    view,
+    toast,
+    today,
+    viewMonth,
+    viewYear,
+    refreshToday,
+    notify,
+    dismissToast,
+    commitEntries,
+    commitQuietly,
+    markDayOff,
+    updateSettings,
+    backupJson,
+    restoreBackup,
+    question,
+    ask,
+    monthMode,
+  }
+}

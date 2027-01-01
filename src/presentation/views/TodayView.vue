@@ -1,0 +1,171 @@
+<script setup lang="ts">
+import {
+  PhClockCountdown,
+  PhNotePencil,
+  PhPaperPlaneTilt,
+  PhReceipt,
+} from '@phosphor-icons/vue'
+import { computed, ref, watch } from 'vue'
+import cartImage from '../assets/shopping_cart_3d.png'
+import storeImage from '../assets/convenience_store_3d.png'
+import EntryForm from '../components/EntryForm.vue'
+import EntryList from '../components/EntryList.vue'
+import { addDays, displayDate, formatVnd, longDate, summarizeYear, type Entry } from '../../domain/revenue'
+import { daysBetween, declarationDeadline, reportingYear } from '../../domain/tax'
+import { entries, settings, today, view, viewMonth, viewYear } from '../../composition/store'
+
+const which = ref<'today' | 'yesterday'>('today')
+const date = computed(() => (which.value === 'today' ? today.value : addDays(today.value, -1)))
+const editing = ref<Entry | null>(null)
+watch(date, () => (editing.value = null))
+
+const dayEntries = computed(() => entries.value.filter((e) => e.date === date.value && e.scope !== 'month'))
+const dayTotal = computed(() => dayEntries.value.reduce((sum, e) => sum + e.amount, 0))
+
+const year = computed(() => Number(today.value.slice(0, 4)))
+const summary = computed(() => summarizeYear(entries.value, year.value))
+const monthTotal = computed(() => summary.value.months[Number(today.value.slice(5, 7)) - 1]?.total ?? 0)
+
+/** In January the revenue of the year just ended is due; remind until it is ticked off in the guide. */
+const due = computed(() => {
+  const target = reportingYear(today.value)
+  if (target === year.value) return null
+  const steps = settings.taxSteps[String(target)] ?? []
+  if (steps.includes('done')) return null
+  return { year: target, days: daysBetween(today.value, declarationDeadline(target)) }
+})
+
+const backupDue = computed(() => {
+  if (entries.value.length === 0) return false
+  return settings.lastBackup === '' || daysBetween(settings.lastBackup, today.value) >= 30
+})
+
+function openTax() {
+  if (due.value) viewYear.value = due.value.year
+  view.value = 'tax'
+}
+
+function otherDay() {
+  viewMonth.value = today.value.slice(0, 7)
+  view.value = 'month'
+}
+
+function startEdit(entry: Entry) {
+  editing.value = entry
+  document.getElementById('today-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+</script>
+
+<template>
+  <div class="page">
+    <section class="hero">
+      <img :src="storeImage" alt="" />
+      <div>
+        <p class="hero-date">{{ longDate(today) }}</p>
+        <h2 class="page-title">Hôm nay bán được bao nhiêu?</h2>
+      </div>
+    </section>
+
+    <div v-if="due" class="notice">
+      <PhClockCountdown weight="duotone" />
+      <div>
+        <strong v-if="due.days >= 0">
+          Còn {{ due.days }} ngày để báo doanh thu năm {{ due.year }} cho thuế
+        </strong>
+        <strong v-else>Đã quá hạn báo doanh thu năm {{ due.year }} cho thuế</strong>
+        <p class="small">Hạn cuối là ngày {{ displayDate(declarationDeadline(due.year)) }}.</p>
+        <button type="button" class="btn btn-sm" @click="openTax">Xem cách làm từng bước</button>
+      </div>
+    </div>
+
+    <div class="cols">
+      <section id="today-form" class="card">
+        <h3 class="card-title">
+          <PhNotePencil weight="duotone" />
+          {{ editing ? 'Sửa khoản đã ghi' : 'Ghi tiền bán hàng' }}
+        </h3>
+        <div class="seg">
+          <button
+            type="button"
+            class="seg-btn"
+            :aria-pressed="which === 'yesterday'"
+            @click="which = 'yesterday'"
+          >
+            Hôm qua
+          </button>
+          <button type="button" class="seg-btn" :aria-pressed="which === 'today'" @click="which = 'today'">
+            Hôm nay
+          </button>
+          <button type="button" class="seg-btn" aria-pressed="false" @click="otherDay">
+            Ngày khác
+          </button>
+        </div>
+        <p class="muted small">Đang ghi cho {{ longDate(date).toLowerCase() }}.</p>
+        <EntryForm
+          :date="date"
+          :editing="editing"
+          id-prefix="today"
+          @saved="editing = null"
+          @cancel="editing = null"
+        />
+      </section>
+
+      <div class="stack">
+        <section class="card">
+          <div class="row between">
+            <h3 class="card-title">
+              <PhReceipt weight="duotone" />
+              {{ which === 'today' ? 'Đã ghi hôm nay' : 'Đã ghi hôm qua' }}
+            </h3>
+            <span class="money">{{ formatVnd(dayTotal) }}</span>
+          </div>
+          <EntryList v-if="dayEntries.length > 0" :items="dayEntries" @edit="startEdit" />
+          <div v-else class="empty">
+            <img :src="cartImage" alt="" />
+            <p>Chưa ghi khoản nào cho ngày này.</p>
+          </div>
+        </section>
+
+        <section class="stats">
+          <div class="stat">
+            <span>Tháng {{ Number(today.slice(5, 7)) }}</span>
+            <strong>{{ formatVnd(monthTotal) }}</strong>
+          </div>
+          <div class="stat">
+            <span>Cả năm {{ year }}</span>
+            <strong>{{ formatVnd(summary.total) }}</strong>
+          </div>
+        </section>
+
+        <div v-if="backupDue" class="notice info">
+          <PhPaperPlaneTilt weight="duotone" />
+          <div>
+            <strong>Đã lâu chưa gửi sổ đi cất</strong>
+            <p class="small">Sổ chỉ nằm trong máy này. Gửi một bản cho con giữ để lỡ hỏng máy không mất.</p>
+            <button type="button" class="btn btn-sm" @click="view = 'settings'">Mở phần gửi sổ</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.hero img {
+  width: clamp(3.4rem, 18vw, 5rem);
+  height: auto;
+  flex: none;
+}
+.hero .page-title {
+  font-size: clamp(1.15rem, 5.6vw, 1.45rem);
+}
+.hero-date {
+  font-weight: 600;
+  color: var(--accent);
+}
+</style>

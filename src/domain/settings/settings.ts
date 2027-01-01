@@ -1,0 +1,74 @@
+import type { TypingUnit } from '../revenue/notebook'
+import { DEFAULT_RULES, type TaxRules } from '../tax/rules'
+
+export type FontScale = 'normal' | 'large' | 'xlarge'
+
+export interface Settings extends TaxRules {
+  shopName: string
+  ownerName: string
+  taxCode: string
+  address: string
+  fontScale: FontScale
+  /** YYYY-MM-DD of the last time the book was sent or downloaded; '' when never. */
+  lastBackup: string
+  /** Steps of the tax guide already ticked, per year. */
+  taxSteps: Record<string, string[]>
+  /** The month total written in the paper notebook, per month ("YYYY-MM"), to compare against. */
+  notebookTotals: Record<string, number>
+  /** How figures are typed when copying the notebook in. */
+  typingUnit: TypingUnit
+  /** Days (YYYY-MM-DD) the shop was closed, so they do not count as days nobody wrote down. */
+  daysOff: string[]
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  ...DEFAULT_RULES,
+  shopName: '',
+  ownerName: '',
+  taxCode: '',
+  address: '',
+  fontScale: 'large',
+  lastBackup: '',
+  taxSteps: {},
+  notebookTotals: {},
+  typingUnit: 1000,
+  daysOff: [],
+}
+
+const isText = (value: unknown): value is string => typeof value === 'string'
+const isAmount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0
+
+/** Takes what is valid from saved settings and fills the rest with defaults. */
+export function normalizeSettings(data: unknown): Settings {
+  const settings: Settings = { ...DEFAULT_SETTINGS, taxSteps: {}, notebookTotals: {}, daysOff: [] }
+  if (typeof data !== 'object' || data === null) return settings
+  const v = data as Record<string, unknown>
+  if (isText(v.shopName)) settings.shopName = v.shopName
+  if (isText(v.ownerName)) settings.ownerName = v.ownerName
+  if (isText(v.taxCode)) settings.taxCode = v.taxCode
+  if (isText(v.address)) settings.address = v.address
+  if (v.fontScale === 'normal' || v.fontScale === 'large' || v.fontScale === 'xlarge') {
+    settings.fontScale = v.fontScale
+  }
+  if (isText(v.lastBackup)) settings.lastBackup = v.lastBackup
+  if (isAmount(v.threshold) && v.threshold > 0) settings.threshold = v.threshold
+  if (isAmount(v.vatRate) && v.vatRate <= 100) settings.vatRate = v.vatRate
+  if (isAmount(v.pitRate) && v.pitRate <= 100) settings.pitRate = v.pitRate
+  if (typeof v.taxSteps === 'object' && v.taxSteps !== null) {
+    for (const [year, steps] of Object.entries(v.taxSteps)) {
+      if (Array.isArray(steps)) settings.taxSteps[year] = steps.filter(isText)
+    }
+  }
+  if (typeof v.notebookTotals === 'object' && v.notebookTotals !== null) {
+    for (const [month, total] of Object.entries(v.notebookTotals)) {
+      if (/^\d{4}-\d{2}$/.test(month) && isAmount(total) && total > 0) settings.notebookTotals[month] = total
+    }
+  }
+  if (v.typingUnit === 1 || v.typingUnit === 1000) settings.typingUnit = v.typingUnit
+  if (Array.isArray(v.daysOff)) {
+    const days = v.daysOff.filter((day): day is string => isText(day) && /^\d{4}-\d{2}-\d{2}$/.test(day))
+    settings.daysOff = [...new Set(days)].sort()
+  }
+  return settings
+}

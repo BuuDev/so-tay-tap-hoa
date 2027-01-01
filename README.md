@@ -1,0 +1,130 @@
+# Sổ doanh thu tạp hoá
+
+Ứng dụng ghi tiền bán hàng mỗi ngày của một cửa hàng tạp hoá, tổng kết theo tháng và năm, và dẫn từng bước
+để báo doanh thu cho thuế (hộ kinh doanh). Làm cho người lớn tuổi dùng trên iPhone; dùng được cả trên máy tính.
+
+## Các màn
+
+| Màn | Dùng để |
+|---|---|
+| Hôm nay | Ghi tiền bán được hôm nay hoặc hôm qua, tiền mặt hay chuyển khoản |
+| Tháng | Xem lịch tháng, ngày nào đã ghi; chép cả tháng từ sổ tay; ghi một số tổng cho cả tháng |
+| Năm | Tổng 12 tháng, 4 quý, cả năm, so với mức 1 tỷ đồng của thuế |
+| Kê khai | Các bước báo doanh thu trên eTax Mobile, in sổ doanh thu mẫu S1a-HKD, xuất Excel |
+| Cài đặt | Cỡ chữ, thông tin cửa hàng, gửi sổ đi cất, nhận sổ từ tệp, mức thuế |
+
+## Chép lại sổ tay của những tháng đã qua
+
+Vào màn Tháng, chọn **Chép từ sổ tay**. Mỗi ngày là một dòng, có ô tiền mặt và ô chuyển khoản.
+
+- Gõ số rồi bấm Enter để xuống ngày kế tiếp. Rời ô là lưu, không cần bấm nút.
+- Mặc định gõ theo nghìn đồng: `1250` là 1.250.000 đồng, `12,5` là 12.500 đồng. Đổi sang gõ đủ số đồng ở đầu bảng.
+- Một ngày có nhiều dòng trong sổ thì gõ nối bằng dấu cộng: `500+300+1200`. Ứng dụng cộng và giữ lại từng số để dò.
+- Gõ tổng tháng ghi trong sổ tay vào ô cuối bảng; ứng dụng báo khớp hay lệch bao nhiêu. Màn Năm cũng hiện
+  nhãn "Khớp sổ tay" hoặc "Lệch sổ tay" cho từng tháng.
+- Ô đã chép thay cho mọi khoản ghi trước đó của đúng ngày và hình thức trả tiền đó.
+- Số có dấu chấm hàng nghìn ngay khi gõ: `1660` hiện `1.660`.
+- Ngày cửa hàng nghỉ: bấm nút **Nghỉ** dưới số ngày, hoặc gõ `n` vào ô rồi Enter. Ngày nghỉ không bị tính là
+  ngày quên ghi; thanh tổng đếm số ngày đã ghi, ngày nghỉ và ngày còn thiếu.
+
+## Nhắc ghi sổ mỗi ngày
+
+Trong Cài đặt, mục **Nhắc ghi sổ mỗi ngày**: chọn giờ rồi bấm nút, iPhone hỏi thêm một sự kiện lặp hằng ngày
+vào ứng dụng Lịch. Chỉ phải đặt một lần; đổi giờ hoặc tắt thì xoá sự kiện đó trong Lịch. Web app trên iPhone
+không tự hẹn giờ bắn thông báo được nếu không có máy chủ, nên lời nhắc đi qua Lịch của máy.
+
+## Chạy trên máy mình
+
+```bash
+pnpm install
+pnpm dev          # mở http://localhost:5173
+pnpm test         # kiểm tra phần tính toán
+pnpm run build    # bản chạy thật nằm trong dist/
+```
+
+## Đưa lên iPhone của mẹ
+
+iPhone không cài được bằng tệp, nên ứng dụng phải nằm ở một địa chỉ web có HTTPS. Bản build là các tệp tĩnh,
+đặt ở đâu cũng chạy (đường dẫn trong bản build là đường dẫn tương đối).
+
+1. Chạy `pnpm run build`.
+2. Đưa thư mục `dist/` lên một nơi chứa trang tĩnh miễn phí, ví dụ Cloudflare Pages (kéo thả thư mục `dist`
+   vào trang tạo dự án) hoặc GitHub Pages.
+3. Trên iPhone, mở địa chỉ đó bằng **Safari**, bấm nút Chia sẻ, chọn **Thêm vào Màn hình chính**.
+4. Từ đó luôn mở ứng dụng bằng biểu tượng ở màn hình chính. Sau lần mở đầu tiên, ứng dụng chạy không cần mạng.
+
+Trên máy Mac: mở cùng địa chỉ bằng Safari, chọn Tệp, rồi **Thêm vào Dock**.
+
+Khi sửa ứng dụng, build lại và đưa `dist/` lên lần nữa; máy của mẹ tự lấy bản mới ở lần mở sau khi có mạng.
+Dữ liệu đã ghi không bị ảnh hưởng.
+
+## Dữ liệu
+
+- Sổ nằm trong `localStorage` của chính thiết bị đang dùng. Ứng dụng không có máy chủ và không gửi số liệu đi đâu.
+- Ứng dụng ở màn hình chính của iPhone và trang mở trong Safari là hai kho riêng. Xoá biểu tượng ứng dụng là
+  mất sổ trên máy đó.
+- **Gửi sổ cho con** (màn Cài đặt) mở bảng chia sẻ của iPhone để gửi một tệp `.json` qua Zalo, AirDrop hoặc
+  lưu vào Tệp. Đây vừa là bản sao lưu, vừa là cách chuyển sổ sang máy khác.
+- **Nhận sổ từ tệp đã gửi** cộng tệp đó vào sổ đang có: khoản trùng thì thay, khoản mới thì thêm, không xoá gì.
+- Ứng dụng nhắc gửi sổ khi đã quá 30 ngày kể từ lần gửi gần nhất.
+
+## Phần thuế
+
+Viết theo quy định đang áp dụng đầu năm 2027:
+
+- Nghị định 68/2026/NĐ-CP, sửa bởi Nghị định 141/2026/NĐ-CP: doanh thu cả năm từ 1 tỷ đồng trở xuống không
+  phải nộp thuế giá trị gia tăng và thuế thu nhập cá nhân, nhưng vẫn phải báo doanh thu chậm nhất ngày 31/01
+  năm sau.
+- Thông tư 89/2026/TT-BTC: mẫu 01/TKN-CNKD (thông báo doanh thu).
+- Thông tư 152/2025/TT-BTC: sổ doanh thu mẫu S1a-HKD, ba cột Ngày tháng, Diễn giải, Số tiền.
+- Bán hàng hoá khi vượt 1 tỷ: thuế giá trị gia tăng 1% doanh thu, thuế thu nhập cá nhân 0,5% phần vượt.
+
+Mức 1 tỷ và hai tỷ lệ thuế sửa được trong Cài đặt, mục "Mức thuế". Các bước bấm trên eTax Mobile nằm trong
+`src/domain/tax/guide.ts`, còn bảng "từng ô của tờ khai 01/TKN-CNKD điền gì" nằm trong
+`src/domain/tax/formFields.ts`; khi ứng dụng thuế đổi tên nút hay đổi mẫu thì sửa ở đó.
+
+Bảng từng ô viết cho cửa hàng bán hàng hoá tại một chỗ, cả năm không quá 1 tỷ: chọn nhóm ngành "Phân phối,
+cung cấp hàng hóa", gõ tổng doanh thu vào ô (2) và ô (6), các ô số thuế máy tự để 0. Cách điền ô (3) và ô (6)
+cho hộ dưới mức chịu thuế chưa có văn bản nào nói rõ; bảng làm theo các bài hướng dẫn thực hành cuối năm 2026.
+
+Số thuế ứng dụng tính khi vượt mức chỉ là ước chừng. Ứng dụng chưa in được sổ S2a-HKD dành cho hộ vượt 1 tỷ.
+
+## Cấu trúc mã
+
+Mã chia bốn tầng theo clean architecture. Tầng trong không biết gì về tầng ngoài; `src/architecture.spec.ts`
+kiểm điều đó mỗi lần chạy test.
+
+```
+src/
+  domain/            luật nghiệp vụ thuần: không trình duyệt, không Vue, không gói ngoài
+    revenue/         khoản thu, tổng tháng và năm, lịch tháng, chép sổ tay, ngày nghỉ, dòng sổ S1a, Excel, sao lưu
+    tax/             mức 1 tỷ, ước thuế, hạn nộp, các bước eTax, từng ô tờ khai
+    settings/        thông tin cửa hàng và các lựa chọn, giá trị mặc định
+    reminder/        tệp lịch nhắc ghi sổ
+    shared/          tiền, ngày tháng, đọc số bằng chữ
+  application/
+    ports.ts         giao kèo với bên ngoài: kho khoản thu, kho cài đặt, gửi tệp
+    store.ts         trạng thái và mọi thao tác trên sổ (ghi, xoá, hoàn tác, sao lưu, khôi phục)
+  infrastructure/
+    localStorage/    kho khoản thu và cài đặt nằm trong trình duyệt
+    browser/         bảng chia sẻ, tải tệp, chép
+  presentation/      App.vue, năm màn (views/), các mảnh giao diện (components/), style.css
+  composition/       nơi ráp các tầng: chọn kho nào, cách gửi tệp nào
+  main.ts            khởi động ứng dụng
+scripts/make-icons.mjs   tạo lại biểu tượng ứng dụng trong public/
+```
+
+Chiều phụ thuộc: `presentation` → `composition` → `application` → `domain`, và `infrastructure` → `application`
+(các cổng) → `domain`.
+
+Muốn đổi nơi lưu sổ (ví dụ sang máy chủ để nhiều máy dùng chung): viết một kho mới theo giao kèo trong
+`application/ports.ts` rồi đưa nó vào `composition/store.ts`. Luật tính và các màn không phải sửa.
+
+Ứng dụng hiện viết cho một cửa hàng bán hàng hoá. Mở cho ngành khác (dịch vụ, ăn uống) cần thêm nhóm ngành
+và tỷ lệ thuế tương ứng vào `domain/tax/`.
+
+## Hình và biểu tượng
+
+- Biểu tượng trong ứng dụng: Phosphor Icons (giấy phép MIT).
+- Hình minh hoạ 3D: Fluent Emoji của Microsoft (giấy phép MIT).
+- Chữ: Be Vietnam Pro (giấy phép OFL).
