@@ -95,10 +95,10 @@ describe('typing the total the notebook gives', () => {
     const { words, pick } = await open()
     expect(words()).toContain(THOUSANDS)
     expect(words()).not.toContain(FULL)
-    await pick('Gõ đủ số đồng')
+    await pick('Đủ số đồng')
     expect(words()).toContain(FULL)
     expect(words()).not.toContain(THOUSANDS)
-    await pick('Gõ theo nghìn đồng')
+    await pick('Theo nghìn đồng')
     expect(words()).toContain(THOUSANDS)
   })
   it('shows the amount in full while typing in thousands, before it is saved', async () => {
@@ -111,7 +111,7 @@ describe('typing the total the notebook gives', () => {
   })
   it('shows the amount as typed when typing in full', async () => {
     const { typing, amounts, pick } = await open()
-    await pick('Gõ đủ số đồng')
+    await pick('Đủ số đồng')
     await typing('40565000')
     expect(amounts()).toEqual(['40.565.000 đ'])
   })

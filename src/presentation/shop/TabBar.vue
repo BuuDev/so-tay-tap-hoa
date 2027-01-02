@@ -27,7 +27,7 @@ const TABS: { name: MainView; icon: Component }[] = [
       v-for="tab in TABS"
       :key="tab.name"
       type="button"
-      class="tab"
+      class="tab pressable"
       :aria-current="tab.name === current ? 'page' : undefined"
       @click="emit('open', tab.name)"
     >
@@ -43,11 +43,11 @@ const TABS: { name: MainView; icon: Component }[] = [
   inset: auto 0 0 0;
   z-index: 10;
   display: flex;
-  padding: 0.3rem calc(0.2rem + env(safe-area-inset-right)) calc(0.3rem + env(safe-area-inset-bottom))
+  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  padding: 0.25rem calc(0.2rem + env(safe-area-inset-right)) calc(0.25rem + env(safe-area-inset-bottom))
     calc(0.2rem + env(safe-area-inset-left));
-  background: var(--surface);
+  background: var(--bar-bg);
   border-top: 1px solid var(--line);
-  box-shadow: var(--shadow-bar);
 }
 .brand {
   display: none;
@@ -55,10 +55,11 @@ const TABS: { name: MainView; icon: Component }[] = [
 .tab {
   flex: 1;
   display: grid;
+  place-content: center;
   justify-items: center;
   gap: 0.1rem;
-  min-height: 3.7rem;
-  padding: 0.35rem 0.1rem;
+  min-height: var(--tap);
+  padding: 0 0.1rem;
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
@@ -70,8 +71,8 @@ const TABS: { name: MainView; icon: Component }[] = [
   white-space: nowrap;
 }
 .tab svg {
-  width: 1.7rem;
-  height: 1.7rem;
+  width: 1.6rem;
+  height: 1.6rem;
 }
 .tab[aria-current='page'] {
   color: var(--primary-dark);
@@ -82,12 +83,12 @@ const TABS: { name: MainView; icon: Component }[] = [
   .tabbar {
     inset: 0 auto 0 0;
     width: var(--side-w);
+    height: auto;
     flex-direction: column;
     gap: 0.3rem;
     padding: 1.2rem 0.8rem;
     border-top: 0;
     border-right: 1px solid var(--line);
-    box-shadow: none;
   }
   .brand {
     display: flex;

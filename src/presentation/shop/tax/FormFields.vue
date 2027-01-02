@@ -56,6 +56,20 @@ const hasFigures = (section: FormSection) => section.fields.some((field) => fiel
   margin: 0 calc(-1 * var(--space-3));
   box-shadow: none;
 }
+/* On a phone a rule is enough to part them: a frame inside a frame leaves the words too narrow a column. */
+@media (max-width: 620px) {
+  .section {
+    margin-inline: 0;
+    border-width: var(--border-thin) 0 0;
+    border-radius: 0;
+  }
+  .section > :deep(.head) {
+    padding: var(--space-4) 0 0;
+  }
+  .section > :deep(.body) {
+    padding: var(--space-3) 0 0;
+  }
+}
 .fields {
   display: grid;
   gap: var(--space-2);

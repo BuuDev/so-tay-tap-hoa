@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import type { EntryDraft } from '../../../composition/shop'
 import type { Entry } from '../../../domain/revenue'
+import { ENTRY_FORM } from './entry.texts'
 
 const existing: Entry = { id: 'x1', date: '2026-03-05', amount: 250_000, method: 'cash', note: '' }
 
@@ -72,17 +73,35 @@ describe('AC-G EntryForm', () => {
   it('saves the note', async () => {
     const f = ctx.form()
     await f.type('250000')
-    await f.wrapper.get('input#t-note').setValue('bán sỉ')
+    await f.wrapper.get('textarea#t-note').setValue('bán sỉ')
     await f.submit()
     expect(ctx.store.entries.value[0]?.note).toBe('bán sỉ')
   })
-  it.each(['', '0', 'abc'])('refuses the amount %j', async (text) => {
+  it('saves a note pasted in two lines as one line', async () => {
+    const f = ctx.form()
+    await f.type('250000')
+    await f.wrapper.get('textarea#t-note').setValue('bán sỉ\ncô Tư')
+    await f.submit()
+    expect(ctx.store.entries.value[0]?.note).toBe('bán sỉ cô Tư')
+  })
+  it('has "Thôi" before "Lưu thay đổi" while an entry is edited, and only "Ghi vào sổ" for a new one', () => {
+    const ends = (editing?: Entry) =>
+      ctx
+        .form(editing)
+        .wrapper.findAll('.base-actions button')
+        .map((b) => b.text())
+    expect(ends(existing)).toEqual(['Thôi', 'Lưu thay đổi'])
+    expect(ends()).toEqual(['Ghi vào sổ'])
+  })
+  it.each(['', '0', 'abc'])('refuses the amount %j, and says so at the box', async (text) => {
     const f = ctx.form()
     await f.type(text)
     await f.submit()
     expect(ctx.store.entries.value).toEqual([])
     expect(f.wrapper.emitted('saved')).toBeUndefined()
-    expect(ctx.store.toast.value?.kind).toBe('error')
+    expect(f.amount().attributes('aria-invalid')).toBe('true')
+    expect(f.wrapper.text()).toContain(ENTRY_FORM.noAmount)
+    expect(ctx.store.toast.value).toBeNull()
   })
   it('edits the given entry without adding one', async () => {
     ctx.store.commitEntries([existing], 'ok')
@@ -138,14 +157,14 @@ describe('R8 EntryForm with a draft', () => {
     const f = ctx.form(undefined, draftOf(filled))
     expect(f.amount().element.value).toBe('120.000')
     expect(f.button('Chuyển khoản').attributes('aria-pressed')).toBe('true')
-    expect(f.wrapper.get<HTMLInputElement>('input#t-note').element.value).toBe('gạo')
+    expect(f.wrapper.get<HTMLTextAreaElement>('textarea#t-note').element.value).toBe('gạo')
   })
   it('writes what is typed into the draft', async () => {
     const draft = draftOf()
     const f = ctx.form(undefined, draft)
     await f.type('250000')
     await f.button('Chuyển khoản').trigger('click')
-    await f.wrapper.get('input#t-note').setValue('bán sỉ')
+    await f.wrapper.get('textarea#t-note').setValue('bán sỉ')
     expect(draft).toEqual({ amount: 250_000, method: 'transfer', note: 'bán sỉ' })
     expect(ctx.store.entries.value).toEqual([])
   })
@@ -184,7 +203,7 @@ describe('R8 EntryForm with a draft', () => {
     await flushPromises()
     expect(f.amount().element.value).toBe('250.000')
     await f.type('300000')
-    await f.wrapper.get('input#t-note').setValue('sửa')
+    await f.wrapper.get('textarea#t-note').setValue('sửa')
     expect(draft).toEqual(filled)
     await f.submit()
     expect(ctx.store.entries.value).toHaveLength(1)

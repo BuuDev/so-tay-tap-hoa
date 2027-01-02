@@ -17,12 +17,10 @@ async function remove(entry: Entry) {
 <template>
   <ul class="list">
     <li v-for="entry in items" :key="entry.id">
-      <div class="grow">
-        <div class="money">{{ formatVnd(entry.amount) }}</div>
-        <div class="row wrap small">
-          <MethodBadge :method="entry.method" />
-          <span v-if="entry.note" class="muted">{{ entry.note }}</span>
-        </div>
+      <div class="grow facts">
+        <span class="money">{{ formatVnd(entry.amount) }}</span>
+        <MethodBadge :method="entry.method" />
+        <p v-if="entry.note" class="note muted small">{{ entry.note }}</p>
       </div>
       <div class="row actions">
         <BaseButton size="sm" @click="emit('edit', entry)">
@@ -47,6 +45,21 @@ async function remove(entry: Entry) {
 }
 .list > li > .grow {
   flex-basis: 7rem;
+  min-width: min-content;
+}
+/* The way of being paid stands beside the amount where there is room, and the note always under both. */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+/* A note may be one long code from a bank, without a space to break at. */
+.note {
+  flex: 1 0 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 /* Both buttons stay on one line; without room beside the figure they move under it together. */
 .actions {

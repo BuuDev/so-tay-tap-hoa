@@ -975,3 +975,88 @@ Duyệt nguyên:
 - Trên ô nhập, máy đã đăng xuất, có số: "Sổ trên máy này là của số ${số}."
 - Dưới nút, máy đã đăng xuất: "Quên mật khẩu? Hãy liên hệ người quản trị. Trong lúc đó vẫn ghi sổ như thường."
 - "Số điện thoại hoặc mật khẩu chưa đúng. Hãy gõ lại." và câu tài khoản bị khoá: đứng sau lời mở đầu vẫn xuôi.
+
+## L. Sau đợt sửa giao diện di động (2027-01-02)
+
+**Chỗ nào L khác D–K thì theo L**, kể cả tên hộp "Cách chép (…)" ở mục J và bốn câu lỗi đăng nhập ở mục K. Phần in
+nghiêng là việc phải làm, không phải chữ trên màn. Tìm theo cột "Tìm", mỗi cụm chỉ có ở một dòng của file. Mã trong
+ngoặc là mã trong báo cáo soát di động.
+
+Rút chữ cho vừa màn thì được bỏ phần đã có ngay bên cạnh, không được bỏ phần cho biết số nghĩa là gì hoặc so với cái gì.
+
+### Chép sổ tay
+
+| File | Tìm | Thay bằng | Vì sao |
+|---|---|---|---|
+| `src/presentation/shop/month/notebook/notebook.texts.ts` | `thousands: 'Gõ theo nghìn đồng'` | Theo nghìn đồng | (T13) Nhãn "Cách gõ số" đứng ngay trên. Giữ "Theo": "Nghìn đồng" đứng một mình nghe như đơn vị. |
+| `src/presentation/shop/month/notebook/notebook.texts.ts` | `full: 'Gõ đủ số đồng'` | Đủ số đồng | (T13) Như trên. |
+| `src/presentation/shop/month/notebook/notebook.texts.ts` | `{ strong: 'Thêm số nữa' }` | Thêm số | (T12) Câu hướng dẫn phải đúng tên nút. |
+| `src/presentation/shop/month/notebook/notebook.texts.ts` | `addFigure: 'Thêm số nữa'` | Thêm số | (T12) Dấu cộng và dãy số ngay đó đã nói là thêm nữa. |
+| `src/presentation/shop/month/notebook/notebook.texts.ts` | `Thêm một số nữa vào` | *Chỉ thay phần này:* Thêm số vào | (T12) Chữ cho trình đọc màn hình phải chứa đúng tên nút. |
+| `src/presentation/shop/month/notebook/notebook.texts.ts` | `titleWith: (unit: TypingUnit)` | *Tách làm hai. Tên hộp:* Cách chép *. Dòng nhỏ dưới tên, theo cách gõ đang chọn:* Gõ theo nghìn đồng */* Gõ đủ số đồng | (T8) Cách gõ vẫn thấy được khi hộp đang gập. |
+| `src/presentation/shop/month/notebook/NotebookGrid.vue` | `:title="UNIT.titleWith(settings.typingUnit)"` | *Truyền tên hộp vào `title`, cách gõ vào `hint` sẵn có của `DisclosureBox`.* | (T8) |
+| `src/presentation/shop/month/notebook/notebook.texts.ts` | `Tháng này đang có số tổng cả tháng` | Số tổng cả tháng: ${số tiền} | (T8) Cùng tên với thẻ "Số tổng cả tháng". Không có dấu chấm cuối. |
+| `src/presentation/shop/month/notebook/notebook.texts.ts` | `Số đó đang được cộng thêm` | Số này được cộng thêm vào các ngày đã ghi. | (T8) Cùng lời với thẻ "Số tổng cả tháng". |
+| `src/presentation/shop/month/notebook/useNotebookBoxes.ts` | `return parts.map(formatNumber).join(' + ')` | *Thêm tổng của ô vào cuối:* 12.345.000 + 2.345.000 = 14.690.000 đ | (T6) Áp cho cả hai cách gõ, chỉ khi ô có từ hai số. *Dấu cách sau "=" và trước "đ" là dấu cách không ngắt, để tổng không bị tách dòng.* |
+
+### Năm, Kê khai
+
+| File | Tìm | Thay bằng | Vì sao |
+|---|---|---|---|
+| `src/presentation/shop/shared/threshold.texts.ts` | `Mức phải nộp thuế: trên ${shortVnd(threshold)} đồng một năm` | *Tách làm hai. Tiêu đề:* Mức phải nộp thuế *. Dòng chữ thường ngay dưới:* Trên ${mức} đồng một năm | (N7) Không viết "Cả năm bán trên…": đứng riêng thì nghe như năm nay đã bán được chừng đó. |
+| `src/presentation/shop/shared/ThresholdCard.vue` | `:title="thresholdTitle(settings.threshold)"` | *Dùng tiêu đề cố định, thêm dòng mức ngay dưới tiêu đề, trước thanh tiến độ.* | (N7) Thẻ này có ở cả Năm và Kê khai. |
+| `src/presentation/shop/year/year.texts.ts` | `'Đang xem' : 'Tháng cao nhất'` | Tháng cao nhất: tháng ${month} | (N4) *Bỏ tham số `picked`.* |
+| `src/presentation/shop/year/year.texts.ts` | `Biểu đồ cột, bấm vào một tháng để xem số` | Biểu đồ cột tiền bán được từng tháng. Số tiền từng tháng có ở phần "Bảng 12 tháng". | (N4) Chữ cho trình đọc màn hình. |
+| `src/presentation/shop/year/year.texts.ts` | `Bấm vào cột để xem số tiền.` | *Bỏ cả dòng `guide`, không thay câu khác.* | (N4) Tiêu đề và số dưới cột đã đủ. |
+| `src/presentation/shop/year/year.texts.ts` | `bar: (month: number, total: number)` | *Bỏ dòng này.* | (N4) Cột không còn là nút. |
+| `src/presentation/shop/year/YearChart.vue` | `@click="picked = month.month"` | *Cột thành hình, không phải nút; bỏ `picked`, kiểu khi rê chuột và dòng `CHART.guide`. Cả biểu đồ là `role="img"` với nhãn ở trên. Tháng cao nhất vẫn tô đậm.* | (N4) Cột rộng 20–28px, không đủ vùng chạm. |
+
+Biểu đồ để làm gì: "Tôi muốn nhìn một cái là biết tháng nào bán được nhiều, tháng nào bán được ít."
+
+### Cài đặt, khung bản mới, lỗi đăng nhập
+
+| File | Tìm | Thay bằng | Vì sao |
+|---|---|---|---|
+| `src/presentation/shop/settings/settings.texts.ts` | `Đặt nhắc lúc ${spokenTime(time)}` | Đặt nhắc | (C3) Giờ đã có ở ô "Nhắc vào lúc" ngay trên. *`set` thành chữ cố định; sửa chỗ gọi trong `ReminderCard.vue`.* |
+| `src/presentation/shop/app.texts.ts` | `Ứng dụng có bản mới. Những gì đã ghi vẫn còn nguyên.` | Ứng dụng có bản mới, sổ vẫn còn nguyên. | (H15) Ngắn hơn mà vẫn trả lời điều làm người ta ngại bấm. |
+| `src/presentation/shop/signin/signin.texts.ts` | `Chưa vào được mạng.` | Chưa vào được mạng. Hãy xem lại Wi-Fi hoặc 4G rồi đăng nhập lại. | Câu này hiện cả ở màn khác, nơi nút có thể tên "Đăng nhập lại". Không nhắc tên nút thì đúng ở mọi màn. |
+| `src/presentation/shop/signin/signin.texts.ts` | `Có lỗi chưa rõ nguyên nhân.` | Có lỗi chưa rõ nguyên nhân. Hãy đợi vài phút rồi đăng nhập lại. Nếu vẫn không được, hãy liên hệ người quản trị. Sổ trên máy này không mất. | Như trên. |
+| `src/presentation/shop/signin/signin.texts.ts` | `unreachable: 'Chưa lấy được sổ` | Chưa lấy được sổ từ tài khoản. Hãy xem lại Wi-Fi hoặc 4G rồi đăng nhập lại. | Như trên. |
+| `src/presentation/shop/signin/signin.texts.ts` | `unsaved: 'Không lưu được sổ` | Không lưu được sổ vào máy này, có thể bộ nhớ đã đầy. Hãy xoá bớt ảnh hoặc video rồi đăng nhập lại. | Như trên. |
+| `src/presentation/shared/components/PageHeader.vue` | `<h1 class="title">{{ title }}</h1>` | *Ở Cài đặt, tên cửa hàng trên thanh trên không dùng `h1`; `h1` là "Cài đặt" trong trang. Các màn khác giữ nguyên.* | Trình đọc màn hình không coi tên cửa hàng là tên màn. |
+
+### Duyệt, giữ nguyên
+
+- (N6) "Nhiều hơn sổ tay …" / "Ít hơn sổ tay …": bỏ "sổ tay" thì không biết so với cái gì, dễ hiểu là so với tháng trước.
+  Nhãn dài hai dòng thì sửa bằng bo góc.
+- Cài đặt trên điện thoại: tiêu đề lớn "Cài đặt" trong trang, thanh trên hiện tên cửa hàng; chưa đặt tên thì hiện
+  "Sổ doanh thu", như các màn khác.
+- Dòng cộng hiện lúc đang gõ: "500 + 1.200 = 1.700.000 đ". Vế trái là đúng số đang gõ, để dò với sổ tay.
+- `CHECK.hint`: "Gõ theo nghìn đồng: 40565 là…" / "Gõ đủ số đồng: 40565000 là…". Ở đó không có nhãn "Cách gõ số" nên phải
+  có chữ "Gõ".
+- Nút "Xoá số tổng đó" và hộp hỏi "Xoá số tổng cả tháng?".
+- Nút "Đóng" trên thanh thông báo: cùng nghĩa với "Đóng" ở mục B.
+
+### Mục B theo L
+
+| Khái niệm | Tên dùng trên màn | Không dùng |
+|---|---|---|
+| Phần hướng dẫn ở màn Chép sổ tay | Cách chép; dòng nhỏ: Gõ theo nghìn đồng / Gõ đủ số đồng; ô chọn bên trong: Cách gõ số, hai lựa chọn: Theo nghìn đồng / Đủ số đồng | Cách gõ số (làm tên cả phần); Nghìn đồng (đứng một mình) |
+| Mức 1 tỷ đồng | mức phải nộp thuế; tên thẻ: Mức phải nộp thuế, dòng dưới: Trên 1 tỷ đồng một năm | ngưỡng, mức chịu thuế, mức của thuế |
+| Thêm một số vào ô đang chép | Thêm số | Thêm số nữa |
+| Tổng của một ô có nhiều số | = 14.690.000 đ, sau dãy số | |
+| Đặt lời nhắc hằng ngày | Đặt nhắc | Đặt nhắc lúc … (làm tên nút) |
+| Làm lại việc đăng nhập, trong câu báo lỗi | rồi đăng nhập lại (không trích tên nút) | rồi bấm "Đăng nhập" |
+
+### Spec phải sửa theo mục L
+
+Tìm bằng cách đọc, chưa chạy test.
+
+| File | Đang ghim |
+|---|---|
+| `src/presentation/shop/App-version.spec.ts` | `Ứng dụng có bản mới. Những gì đã ghi vẫn còn nguyên.` |
+| `src/presentation/shop/month/notebook/NotebookGrid.spec.ts` | nút `Gõ đủ số đồng` |
+| `src/presentation/shop/month/notebook/NotebookGrid-totals.spec.ts` | `pick('Gõ đủ số đồng')`, `pick('Gõ theo nghìn đồng')`; hai câu `THOUSANDS`, `FULL` giữ nguyên |
+| `src/presentation/shop/month/notebook/NotebookGrid-touch.spec.ts` | `Thêm số nữa` |
+
+Spec đăng nhập (`App-signin.spec.ts`, `SignInView.spec.ts`) so với hằng số trong `signin.texts.ts` nên không phải sửa chữ.

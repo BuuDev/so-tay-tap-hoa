@@ -33,7 +33,7 @@ const model = defineModel<T>({ required: true })
   min-height: max(var(--tap, 44px), var(--control-h, 3rem));
   padding: var(--space-3, 0.5rem) 2.6rem var(--space-3, 0.5rem) var(--space-4, 0.7rem);
   border: var(--border-thick, 2px) solid var(--field-border, #8a806b);
-  border-radius: var(--radius-control, 14px);
+  border-radius: var(--radius-control, 12px);
   appearance: none;
   background: var(--surface);
   color: var(--ink);

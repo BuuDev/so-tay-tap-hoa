@@ -24,12 +24,11 @@ withDefaults(
 
 <style scoped>
 /*
- * Too long for one line, the figure goes under its label whole, still at the right, and close to it: with several
- * rows, give the box around them a gap, or the figure reads as if it belonged to the next label.
+ * The figure stays whole at the right of its label, and it is the label that wraps: rows one under another then
+ * all look alike, whatever their amounts. Only the large figure of a card may go under its label.
  */
 .base-stat {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 0 var(--space-4, 0.7rem);
@@ -38,10 +37,16 @@ withDefaults(
 .with-icon {
   align-items: center;
 }
+.large {
+  flex-wrap: wrap;
+}
 .label {
   display: inline-flex;
+  flex: 0 1 auto;
   align-items: center;
+  min-width: min-content;
   gap: var(--space-2, 0.35rem);
+  line-height: 1.3;
   color: var(--muted);
 }
 .label :deep(svg) {
@@ -51,9 +56,10 @@ withDefaults(
 }
 .value {
   margin-left: auto;
+  font-size: min(1em, 6vw);
   font-variant-numeric: tabular-nums;
   text-align: right;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .primary .value {
   color: var(--primary);

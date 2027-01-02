@@ -108,11 +108,11 @@ const LEGEND = ['written', 'off', 'missing', 'today'] as const
 .swatch.today {
   outline-offset: 0;
 }
-/* On a phone the calendar takes most of the card's side padding, so each day is about a fingertip wide. */
+/* On a phone the calendar takes most of the card's side padding, so each day is a fingertip wide. */
 @media (max-width: 480px) {
   .calendar {
-    gap: 3px;
-    margin-inline: -0.95rem;
+    gap: 2px;
+    margin-inline: calc(2px - var(--card-pad));
   }
   .day.today {
     outline-offset: -2px;

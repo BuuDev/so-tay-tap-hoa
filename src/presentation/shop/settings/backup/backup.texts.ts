@@ -4,8 +4,6 @@ import type { BackupFileProblem } from '../../../../domain/revenue'
 
 export const BACKUP_TEXTS = {
   title: 'Sao lưu và khôi phục sổ',
-  pressToOpen: 'Bấm để mở',
-  pressToFold: 'Bấm để thu gọn',
   last: (date: string) => `Lần sao lưu gần nhất: ${date}.`,
   never: 'Chưa sao lưu lần nào.',
   size: (count: number) => `Sổ đang có ${count} khoản.`,

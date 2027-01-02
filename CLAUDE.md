@@ -27,6 +27,7 @@ pnpm run type-check  # vue-tsc
 pnpm run lint        # ESLint, phải 0 lỗi
 pnpm run format      # Prettier; format:check phải sạch
 pnpm run build       # type-check + build ra dist/
+pnpm run ui:check    # đo giao diện di động (cần WebKit: pnpm exec playwright install webkit); chạy khi đổi giao diện
 ```
 
 ## Các tầng (src/architecture.spec.ts kiểm)
@@ -97,6 +98,7 @@ Người dùng chốt ngày 2027-01-02, thay cho cách gọi "cất lên mạng"
 | Skill | `doi-bang` | Thêm/sửa bảng, cột, policy, hàm SQL |
 | Skill | `dong-bo` | Đụng tới lớp đồng bộ hoặc cách gộp dữ liệu |
 | Skill | `phat-hanh` | Đưa bản mới lên Vercel |
+| Skill | `giao-dien-ios` | Thêm/sửa giao diện di động, component nền, chuyển động |
 | Subagent | `rls-auditor` | Soát quyền sau khi đổi bảng/policy (chỉ đọc) |
 | Subagent | `ux-nguoi-lon-tuoi` | Soát cỡ chữ, vùng chạm, số bước cho người lớn tuổi (chỉ đọc) |
 | Subagent | `ba` | Tính năng để làm gì, có trùng không; bảng từ dùng chung (chỉ đọc) |

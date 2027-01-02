@@ -2,7 +2,7 @@
 import { PhCheckCircle, PhClockCountdown, PhSealCheck, PhWarning } from '@phosphor-icons/vue'
 import { formatVnd } from '../../../domain/revenue'
 import clipboardImage from '../../assets/clipboard_3d.png'
-import { BaseCard, NoticeBar } from '../../shared/components'
+import { BaseCard, BigMoney, NoticeBar } from '../../shared/components'
 import { TAX_TEXTS, type StageNotice } from './tax.texts'
 
 defineProps<{ year: number; total: number; notices: StageNotice[] }>()
@@ -16,7 +16,7 @@ const MARKS = { sealed: PhSealCheck, fine: PhCheckCircle, over: PhWarning, clock
       <img :src="clipboardImage" alt="" />
       <div class="figure">
         <p class="muted">{{ TAX_TEXTS.revenue(year) }}</p>
-        <p class="big-money">{{ formatVnd(total) }}</p>
+        <BigMoney :text="formatVnd(total)" />
       </div>
     </div>
   </BaseCard>
@@ -28,32 +28,35 @@ const MARKS = { sealed: PhSealCheck, fine: PhCheckCircle, over: PhWarning, clock
 </template>
 
 <style scoped>
-/* The picture shrinks a little to fit beside the figure, and moves above it when even that is too wide. */
+/* The line over the figure wraps, and a long figure is written smaller, so the picture stays beside them. */
 .verdict {
+  --picture: clamp(3rem, 14vw, 4.5rem);
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 0.9rem;
 }
-.figure {
-  display: grid;
-  flex: 1 1 auto;
-  gap: var(--space-1);
-  min-width: 0;
-}
-/* In the largest type it still has to fit on one line. */
-.big-money {
-  font-size: var(--text-money);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.15;
-  color: var(--primary-dark);
-  white-space: nowrap;
-}
 .verdict img {
-  flex: 999 1 2.5rem;
-  min-width: 0;
-  max-width: clamp(3rem, 14vw, 4.5rem);
+  flex: none;
+  width: var(--picture);
   height: auto;
+}
+.figure {
+  flex: 1;
+  min-width: 0;
+}
+.figure .base-big-money {
+  margin-top: var(--space-1);
+}
+@media (max-width: 620px) {
+  .figure {
+    --money-room: calc(100vw - 70px - 0.9rem - var(--picture));
+  }
+  /* In the largest type the figure needs the whole width. */
+  :root[data-scale='xlarge'] .verdict img {
+    display: none;
+  }
+  :root[data-scale='xlarge'] .figure {
+    --money-room: calc(100vw - 70px);
+  }
 }
 </style>

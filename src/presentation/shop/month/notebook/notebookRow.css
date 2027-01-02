@@ -81,50 +81,70 @@
   text-align: right;
 }
 @media (max-width: 620px) {
-  .typed {
+  .typed,
+  .closed {
     grid-column: 1 / -1;
   }
-  /* The total of the day stands under its name, beside the figures under the boxes: no line of its own. */
+  /* The day has a line of its own, with its total at the end. */
   .date,
   .sum {
     grid-row: 1;
-    grid-column: 1;
-  }
-  .sum {
-    align-self: end;
-    padding: 0;
-    font-size: 0.75rem;
-    text-align: left;
-    white-space: nowrap;
-  }
-  /* With only one of the two written, the line under its box says it all. */
-  .sum.repeated {
-    display: none;
-  }
-  /* In the largest type the day has a line of its own, with its total at the end. */
-  :root[data-scale='xlarge'] .date {
     grid-column: 1 / -1;
+  }
+  .date {
     grid-template-columns: minmax(0, 1fr) auto;
     min-height: 0;
   }
-  :root[data-scale='xlarge'] .name {
+  .name {
     display: flex;
     align-items: baseline;
     gap: 0.4rem;
   }
-  :root[data-scale='xlarge'] .off-btn {
+  .off-btn {
     padding-inline: 0.8rem;
   }
-  :root[data-scale='xlarge'] .off-btn:disabled {
+  .off-btn:disabled {
     display: none;
   }
-  :root[data-scale='xlarge'] .closed {
-    grid-column: 1 / -1;
-  }
-  :root[data-scale='xlarge'] .sum {
-    grid-column: 2;
+  .sum {
     align-self: center;
+    padding: 0;
     font-size: 0.9rem;
-    text-align: right;
+  }
+  /* With only one of the two written, the box or the line under it says it all. */
+  .sum.repeated {
+    display: none;
+  }
+}
+/* The smallest type, where the day stands beside the boxes: see NotebookTable.vue. */
+@media (min-width: 375px) and (max-width: 620px) {
+  :root[data-scale='normal'] .closed {
+    grid-column: 2 / 4;
+  }
+  :root[data-scale='normal'] .date,
+  :root[data-scale='normal'] .sum {
+    grid-column: 1;
+  }
+  :root[data-scale='normal'] .date {
+    grid-template-columns: minmax(0, 1fr) minmax(var(--tap), 2.4rem);
+    min-height: 2.7rem;
+  }
+  :root[data-scale='normal'] .name {
+    display: grid;
+    gap: 0;
+  }
+  :root[data-scale='normal'] .off-btn {
+    padding-inline: 0.1rem;
+  }
+  :root[data-scale='normal'] .off-btn:disabled {
+    display: block;
+  }
+  /* Right under the name of its day, whatever the height of the boxes beside it. */
+  :root[data-scale='normal'] .sum {
+    align-self: start;
+    padding-top: 2.5rem;
+    /* "999.999.000 đ" stays within the column of the day, whose width is set in NotebookTable.vue. */
+    font-size: clamp(12px, 3.2vw, 0.75rem);
+    text-align: left;
   }
 }

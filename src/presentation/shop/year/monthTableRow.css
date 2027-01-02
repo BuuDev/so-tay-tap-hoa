@@ -1,94 +1,138 @@
+.list > .line {
+  gap: 0.3rem var(--space-4);
+  padding: 0.3rem 0 0.7rem;
+}
+/* The figures of a month are the way to it: all of them, over the whole width, can be pressed. */
 .name {
   display: flex;
   flex: 1 0 100%;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.7rem;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: min(var(--space-3), 2vw);
+  min-height: var(--row-h);
+}
+.name strong {
+  font-size: min(1em, 5.6vw);
+  white-space: nowrap;
+}
+.name .money {
+  margin-left: auto;
+  font-size: min(1em, 5.2vw);
+}
+.unwritten {
+  margin-left: auto;
+}
+.caret {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  color: var(--primary-dark);
 }
 /* A figure stays whole: when the two do not fit side by side, the second goes to its own line. */
 .parts {
   display: flex;
   flex-wrap: wrap;
   column-gap: 0.3em;
+  font-size: min(var(--text-sm), 5vw);
 }
 .part {
   white-space: nowrap;
 }
-/* Wide enough for one of those figures; with less room the button moves under them. */
-.line > .detail {
-  flex: 1 1 12rem;
+.name + .actions {
+  margin-top: calc(var(--gap-tap) - 0.3rem);
 }
-/* Clear of the figures above it. */
-.parts + .state:not(:empty) {
-  margin-top: 0.3rem;
-}
-/* The buttons of a month move under its name together instead of one by one. */
 .actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-left: auto;
-}
-/* Two or three buttons fill the line; the narrow sides keep two of them next to each other in the largest type. */
-.actions.several {
   flex: 1 0 100%;
-  gap: 0.4rem;
+  flex-wrap: wrap;
+  gap: var(--gap-tap);
 }
-.actions.several > * {
+/* The narrow sides keep two of them next to each other in the largest type. */
+.actions > * {
   flex: 1 1 auto;
   padding-inline: 0.35rem;
 }
 /* With room for it, every month is a line of a real table: the figures of a column stand under its name. */
 @media (min-width: 1024px) and (min-height: 501px) {
-  .line {
+  .list > .line {
     display: grid;
     grid-template-columns: var(--month-columns);
-    align-items: center;
     gap: 0.3rem 0.8rem;
+    padding-block: 0.3rem;
   }
-  .name,
-  .detail,
+  .name {
+    display: grid;
+    grid-row: 1;
+    grid-column: 1 / 5;
+    grid-template-columns: subgrid;
+    gap: normal;
+    align-items: center;
+    min-height: var(--row-h);
+  }
+  .top,
   .parts {
     display: contents;
+  }
+  .name strong,
+  .caret {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .caret {
+    justify-self: end;
+  }
+  .name .money {
+    grid-row: 1;
+    grid-column: 4;
+    text-align: right;
+  }
+  .unwritten {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: start;
+    margin-left: 0;
   }
   .word {
     display: none;
   }
-  .part,
-  .name .money {
+  .part {
+    grid-row: 1;
     font-size: 1rem;
     font-variant-numeric: tabular-nums;
     text-align: right;
     color: var(--ink);
   }
-  .name .money {
-    grid-column: 4;
+  .part:first-child {
+    grid-column: 2;
   }
-  .name strong,
-  .part,
-  .name .money,
-  .actions {
-    grid-row: 1;
+  .part:last-child {
+    grid-column: 3;
   }
   .state {
-    grid-column: 1 / 5;
     grid-row: 2;
+    grid-column: 1 / 5;
+    justify-self: start;
   }
-  .state:empty {
-    display: none;
-  }
+  /* Beside both the figures and the line under them. */
   .actions {
+    grid-row: 1 / 3;
     grid-column: 5;
   }
-  /* One above the other, beside both the figures and the line under them. */
-  .line:not(.unwritten-row) > .actions.several {
-    grid-row: 1 / 3;
-  }
-  .unwritten-row .state {
-    grid-column: 2;
-    grid-row: 1;
+  .name + .actions {
+    margin-top: 0;
   }
   .unwritten-row .actions {
+    grid-row: 1;
     grid-column: 3 / -1;
+    z-index: 1;
   }
 }

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// Changing an entry on Today and then pressing something else there: a notice that leads to another screen, another
-// day, or another entry. Leaving by the tabs and by signing in is in App-edit.spec.ts.
+// Changing an entry on Today and then pressing something else there: a notice that leads to another screen, or another
+// entry. The way to another day is not there meanwhile. Leaving by the tabs and by signing in is in App-edit.spec.ts.
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
@@ -192,15 +192,15 @@ describe.each(NOTICE_WAYS)('leaving Today by %s', (_name, setup, button, to, par
   })
 })
 
-/** From the day whose entry is being changed to another one. */
+/** From the day a new entry is being typed for to another one. */
 const DAY_WAYS = [
-  ['today', 'yesterday', TODAY.yesterday, 'a'],
-  ['yesterday', 'today', TODAY.today, 'b'],
-  ['today', 'other', TODAY.otherDay, 'a'],
-  ['yesterday', 'other', TODAY.otherDay, 'b'],
+  ['today', 'yesterday', TODAY.yesterday],
+  ['yesterday', 'today', TODAY.today],
+  ['today', 'other', TODAY.otherDay],
+  ['yesterday', 'other', TODAY.otherDay],
 ] as const
 
-describe.each(DAY_WAYS)('from an entry of %s to the day: %s', (from, to, button, id) => {
+describe.each(DAY_WAYS)('from a new entry for %s to the day: %s', (from, to, button) => {
   /** On the day to start from, with nothing typed yet. */
   const open = async () => {
     const app = await load()
@@ -219,48 +219,7 @@ describe.each(DAY_WAYS)('from an entry of %s to the day: %s', (from, to, button,
     expect(wrapper.get('#today-form').text()).toContain(TODAY.writingFor(MARCH[to]))
   }
 
-  it('asks first when the amount was changed', async () => {
-    const app = await open()
-    await app.edit('250000')
-    const before = app.place()
-    await app.press(button)
-    expect(app.question()).toContain(ASKED.title)
-    expect(app.question()).toContain(ASKED.text)
-    expect(app.place()).toEqual(before)
-  })
-  it('keeps the day, the month, the way Month is shown and the message when the person stays', async () => {
-    const app = await open()
-    await app.edit('250000')
-    const before = app.place()
-    expect(before).toMatchObject({ view: 'today', day: from, month: '2025-11', mode: 'notebook', message: EARLIER })
-    await app.press(button)
-    await app.press(ASKED.no ?? '', 'dialog')
-    expect(app.question()).toBeNull()
-    expect(app.place()).toEqual(before)
-    expect(scrolled).toEqual([])
-    await expectStillEditing(app, id)
-  })
-  it('goes there when the person drops the change, and the book keeps the old amount', async () => {
-    const app = await open()
-    await app.edit('250000')
-    await app.press(button)
-    await app.press(ASKED.yes, 'dialog')
-    expect(app.question()).toBeNull()
-    expectThere(app)
-    expect(app.store.entries.value).toEqual(app.book)
-    // The form is for a new entry again, with nothing left of the change.
-    if (to === 'other') return
-    expect(app.wrapper.get('#today-form').text()).toContain(ENTRY_FORM.write)
-    expect(app.amount().element.value).toBe('')
-  })
-  it('asks nothing when the amount was not changed', async () => {
-    const app = await open()
-    await app.edit()
-    await app.press(button)
-    expect(app.question()).toBeNull()
-    expectThere(app)
-  })
-  it('asks nothing about a new entry, whose amount is kept', async () => {
+  it('asks nothing, and the amount is kept', async () => {
     const app = await open()
     await app.amount().setValue('250000')
     await app.press(button)
@@ -273,19 +232,46 @@ describe.each(DAY_WAYS)('from an entry of %s to the day: %s', (from, to, button,
   })
 })
 
-describe('the day already chosen', () => {
-  it.each([
-    ['today', TODAY.today, 'a'],
-    ['yesterday', TODAY.yesterday, 'b'],
-  ] as const)('asks nothing when pressed again and leaves the change alone: %s', async (day, button, id) => {
+describe.each([
+  ['today', TODAY.today, 'a'],
+  ['yesterday', TODAY.yesterday, 'b'],
+] as const)('while an entry of %s is being changed', (day, button, id) => {
+  const DAYS = [TODAY.yesterday, TODAY.today, TODAY.otherDay]
+  const daysOffered = ({ wrapper }: App) =>
+    wrapper
+      .findAll('#today-form button')
+      .map((b) => b.text())
+      .filter((name) => DAYS.includes(name))
+  const open = async (typed?: string) => {
     const app = await load()
-    if (day === 'yesterday') await app.press(TODAY.yesterday)
-    await app.edit('250000')
-    const before = app.place()
     await app.press(button)
-    expect(app.question()).toBeNull()
-    expect(app.place()).toEqual(before)
+    expect(daysOffered(app)).toEqual(DAYS)
+    await app.edit(typed)
+    return app
+  }
+  /** The days are offered again, and the one the entry is on is still the chosen one. */
+  const expectDaysBack = (app: App) => {
+    expect(daysOffered(app)).toEqual(DAYS)
+    expect(app.store.todayDraft.day).toBe(day)
+    expect(app.place().pressed).toContain(button)
+  }
+
+  it.each([undefined, '250000'])('offers no other day, whether the amount was changed or not: %s', async (typed) => {
+    const app = await open(typed)
+    expect(daysOffered(app)).toEqual([])
+    expect(app.wrapper.get('#today-form').text()).toContain(TODAY.writingFor(MARCH[day]))
+  })
+  it('offers them again after "Thôi", and the book keeps the old amount', async () => {
+    const app = await open('250000')
+    await app.press(ENTRY_FORM.cancelChange)
+    expectDaysBack(app)
+    expect(app.amount().element.value).toBe('')
+    expect(app.store.entries.value).toEqual(app.book)
+  })
+  it('offers them again once the change is saved, which was to that very entry', async () => {
+    const app = await open('250000')
     await expectStillEditing(app, id)
+    expectDaysBack(app)
   })
 })
 

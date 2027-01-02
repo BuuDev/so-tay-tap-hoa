@@ -42,6 +42,25 @@ pnpm test         # kiểm tra phần tính toán
 pnpm run build    # bản chạy thật nằm trong dist/
 ```
 
+### Đo giao diện trên các cỡ điện thoại
+
+```bash
+pnpm exec playwright install webkit    # một lần cho mỗi máy; pnpm install không tự tải
+pnpm run ui:check                      # thêm --shots <thư mục> để lưu ảnh từng màn
+```
+
+Lệnh tự build bản riêng vào thư mục tạm với địa chỉ Supabase giả (không đọc `.env.local`, không gọi ra ngoài), rồi mở
+từng màn bằng WebKit ở năm cỡ máy từ 360 tới 430 và ba cỡ chữ, với một sổ mẫu có số dài và ghi chú dài. Có lỗi thì lệnh
+kết thúc bằng mã khác 0. Nó kiểm:
+
+- trang không cuộn ngang được (cỡ 320 chỉ kiểm điều này);
+- số không bị cắt; ô chép có nhiều số nối bằng dấu cộng thì được kết bằng "…";
+- nút và ô bấm được không nhỏ hơn 44px mỗi chiều;
+- ở 375×812 cỡ To, có chừa tai thỏ và thanh dưới, nút "Ghi vào sổ" và "Lưu thay đổi" thấy trọn lúc mới mở.
+
+Chỗ lệch được chấp nhận nằm trong `scripts/ui-check/exceptions.mjs`, mỗi chỗ kèm lý do. Lệnh này không kiểm được bàn
+phím thật, vùng an toàn thật của iPhone, các hộp hỏi, trang quản trị và những màn phải đăng nhập; các thứ đó phải thử tay.
+
 ## Tài khoản: cùng một sổ trên điện thoại và máy tính
 
 Đăng nhập có màn riêng, mở bằng nút **Đăng nhập** trong Cài đặt (mục **Tài khoản**) hoặc trong khung nhắc ở Hôm nay. Gõ số
@@ -193,6 +212,7 @@ src/
   admin.ts           khởi động trang quản trị
 supabase/            bảng, quyền (migrations/) và phần quản trị chạy trên máy chủ (functions/admin/)
 scripts/make-icons.mjs   tạo lại biểu tượng ứng dụng trong public/
+scripts/ui-check/        đo giao diện trên các cỡ điện thoại
 ```
 
 Chiều phụ thuộc: `presentation` → `composition` → `application` → `domain`, và `infrastructure` → `application/ports`

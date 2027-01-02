@@ -91,9 +91,9 @@ describe('AC-K typing', () => {
     await g.type('nb-cash-0', '700')
     expect(rows()).toEqual([{ date: '2026-03-01', method: 'cash', amount: 700_000 }])
   })
-  it('takes whole dong after "Gõ đủ số đồng"', async () => {
+  it('takes whole dong after "Đủ số đồng"', async () => {
     const g = ctx.grid()
-    const button = g.wrapper.findAll('button').find((b) => b.text().includes('Gõ đủ số đồng'))
+    const button = g.wrapper.findAll('button').find((b) => b.text().includes('Đủ số đồng'))
     expect(button).toBeDefined()
     await button?.trigger('click')
     await flushPromises()

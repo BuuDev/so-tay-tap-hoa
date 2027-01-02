@@ -13,8 +13,8 @@ export const NOTEBOOK = {
     danger: true,
   }),
   bulkDropped: 'Đã xoá số tổng cả tháng.',
-  hasBulk: (total: number): string => `Tháng này đang có số tổng cả tháng ${formatVnd(total)}.`,
-  hasBulkMore: 'Số đó đang được cộng thêm vào các ngày đã ghi.',
+  hasBulk: (total: number): string => `Số tổng cả tháng: ${formatVnd(total)}`,
+  hasBulkMore: 'Số này được cộng thêm vào các ngày đã ghi.',
   dropBulk: 'Xoá số tổng đó',
 }
 
@@ -22,7 +22,7 @@ export const NOTEBOOK = {
 export const GUIDE: { touch: Piece[][]; keys: Piece[][] } = {
   touch: [
     ['Chạm vào ô của từng ngày rồi gõ số. Chạm sang ô khác là số được lưu.'],
-    ['Một ngày có nhiều số: gõ số đầu, bấm ', { strong: 'Thêm số nữa' }, ', gõ số sau.'],
+    ['Một ngày có nhiều số: gõ số đầu, bấm ', { strong: 'Thêm số' }, ', gõ số sau.'],
     ['Ngày không bán: bấm ', { strong: 'Nghỉ' }, '.'],
   ],
   keys: [
@@ -40,10 +40,11 @@ export const GUIDE: { touch: Piece[][]; keys: Piece[][] } = {
 
 export const UNIT = {
   title: 'Cách gõ số',
-  /** The title of the whole guide. Names the one in use, as it decides what a typed figure means. */
-  titleWith: (unit: TypingUnit): string => `Cách chép (${unit === 1000 ? 'gõ theo nghìn đồng' : 'gõ đủ số đồng'})`,
-  thousands: 'Gõ theo nghìn đồng',
-  full: 'Gõ đủ số đồng',
+  /** The title of the whole guide, and under it the way in use, as that decides what a typed figure means. */
+  guide: 'Cách chép',
+  inUse: (unit: TypingUnit): string => (unit === 1000 ? 'Gõ theo nghìn đồng' : 'Gõ đủ số đồng'),
+  thousands: 'Theo nghìn đồng',
+  full: 'Đủ số đồng',
   hint: (unit: TypingUnit): string =>
     unit === 1000
       ? 'Gõ 1250 nghĩa là 1.250.000 đồng. Số lẻ dưới một nghìn thì dùng dấu phẩy: 12,5 là 12.500 đồng. Cách gõ này chỉ dùng khi chép sổ tay, ở các chỗ khác vẫn gõ đủ số đồng.'
@@ -60,8 +61,8 @@ export const TABLE = {
   markOffDay: (day: number): string => `Đánh dấu ngày ${day} nghỉ bán`,
   unmarkOffDay: (day: number): string => `Bỏ đánh dấu ngày ${day} nghỉ bán`,
   box: (method: string, day: number): string => `${method} ngày ${day}`,
-  addFigure: 'Thêm số nữa',
-  addFigureTo: (method: string, day: number): string => `Thêm một số nữa vào ${method.toLowerCase()} ngày ${day}`,
+  addFigure: 'Thêm số',
+  addFigureTo: (method: string, day: number): string => `Thêm số vào ${method.toLowerCase()} ngày ${day}`,
   unreadable: 'Chưa lưu. Hãy gõ lại, chỉ dùng số và dấu cộng.',
   sum: (month: number): string => `Cả tháng ${month}`,
 }

@@ -46,7 +46,6 @@ const emit = defineEmits<{ markOff: [date: string, off: boolean] }>()
   gap: var(--nb-gap);
   align-items: center;
   padding: 0.45rem 0.3rem;
-  border-radius: var(--radius) var(--radius) 0 0;
   background: var(--surface);
   border-bottom: 2px solid var(--line);
   font-size: 0.85rem;
@@ -79,9 +78,10 @@ const emit = defineEmits<{ markOff: [date: string, off: boolean] }>()
 @media (max-width: 620px) {
   /* The table takes most of the card's side padding: a figure of seven digits has to fit in half a phone. */
   .grid {
-    --nb-columns: 5.1rem minmax(0, 1fr) minmax(0, 1fr);
-    --nb-gap: 0.35rem;
-    margin-inline: -0.8rem;
+    --nb-columns: minmax(0, 1fr) minmax(0, 1fr);
+    --nb-day-line: 3rem;
+    --nb-gap: var(--gap-tap);
+    margin-inline: calc(0.3rem - var(--card-pad));
   }
   .head {
     font-size: var(--text-xs);
@@ -94,15 +94,22 @@ const emit = defineEmits<{ markOff: [date: string, off: boolean] }>()
   .head svg {
     display: none;
   }
-  /* In the largest type the day has a line of its own, or no figure would fit beside it. */
-  :root[data-scale='xlarge'] .grid {
-    --nb-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  :root[data-scale='xlarge'] .day {
-    display: none;
-  }
+  /* The day has a line of its own, or the boxes would cut off a figure in full. */
+  .day,
   .sum {
     display: none;
+  }
+}
+/* In the smallest type a phone that is not too narrow has room for the day beside them. */
+@media (min-width: 375px) and (max-width: 620px) {
+  :root[data-scale='normal'] .grid {
+    /* As wide as a day's total of nine digits (see .sum in notebookRow.css), paid for by the card's side padding. */
+    --nb-columns: min(6rem, 25.6vw) minmax(0, 1fr) minmax(0, 1fr);
+    --nb-day-line: 0px;
+    margin-inline: calc(0.1rem - var(--card-pad));
+  }
+  :root[data-scale='normal'] .day {
+    display: block;
   }
 }
 </style>

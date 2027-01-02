@@ -1,19 +1,25 @@
 <script setup lang="ts">
 import { PhCaretDown } from '@phosphor-icons/vue'
+import { computed } from 'vue'
 
-defineProps<{
+const props = defineProps<{
   title: string
   /** A quieter line under the title. */
   hint?: string
 }>()
+
+/** The title, and what it ends with in brackets, which goes to the next line as a whole. */
+const parts = computed(() => /^(.+ )(\(.+\))$/.exec(props.title)?.slice(1) ?? [props.title])
 </script>
 
 <template>
   <details class="box">
-    <summary class="head">
+    <summary class="head pressable">
       <slot name="icon" />
       <span class="words">
-        <span class="title">{{ title }}</span>
+        <span class="title"
+          >{{ parts[0] }}<span v-if="parts[1]" class="aside">{{ parts[1] }}</span></span
+        >
         <!-- The space keeps it apart from the title when it is read out. -->
         <template v-if="hint"
           >{{ ' ' }}<span class="hint">{{ hint }}</span></template
@@ -30,7 +36,6 @@ defineProps<{
   border: var(--border-thin, 1px) solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow);
 }
 /* The padding is on the title, so the whole strip opens the box. */
 .head {
@@ -63,6 +68,10 @@ defineProps<{
   display: grid;
   flex: 1;
   min-width: 0;
+  text-wrap: balance;
+}
+.aside {
+  display: inline-block;
 }
 .hint {
   color: var(--muted);
@@ -73,6 +82,7 @@ defineProps<{
   width: 1.2em;
   height: 1.2em;
   color: var(--muted);
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 /* Only its own arrow: a box may stand inside another one. */
 .box[open] > .head > :deep(.caret) {
@@ -83,5 +93,13 @@ defineProps<{
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5, 1rem);
   padding: 0 var(--card-pad, 1.1rem) var(--card-pad, 1.1rem);
+}
+.box[open] > .body {
+  animation: fade-in var(--dur-fast) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .head :deep(.caret) {
+    transition: none;
+  }
 }
 </style>

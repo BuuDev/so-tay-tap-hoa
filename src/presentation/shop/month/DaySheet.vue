@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { PhMoonStars } from '@phosphor-icons/vue'
-import { ref, useTemplateRef, watch } from 'vue'
+import { nextTick, ref, useTemplateRef, watch } from 'vue'
 import { longDate, type Entry } from '../../../domain/revenue'
 import { BaseButton, BaseCard, BaseSheet } from '../../shared/components'
+import { scrollMotion } from '../../shared/scrollMotion'
 import EntryForm from '../shared/EntryForm.vue'
 import EntryList from '../shared/EntryList.vue'
 import { DAY } from './month.texts'
@@ -22,6 +23,14 @@ watch(
   () => (editing.value = null),
 )
 
+/** With several entries above it the form is out of view, and the press would seem to do nothing. */
+async function startEdit(entry: Entry) {
+  editing.value = entry
+  await nextTick()
+  const card = document.getElementById('day-form')
+  card?.scrollIntoView({ behavior: scrollMotion(card), block: 'start' })
+}
+
 const form = useTemplateRef<InstanceType<typeof EntryForm>>('form')
 async function close() {
   if ((await form.value?.mayClose()) !== false) emit('close')
@@ -32,7 +41,7 @@ async function close() {
   <BaseSheet :open="date !== null" :title="date ? longDate(date) : ''" @close="close">
     <template v-if="date">
       <BaseCard>
-        <EntryList v-if="entries.length > 0" :items="entries" @edit="editing = $event" />
+        <EntryList v-if="entries.length > 0" :items="entries" @edit="startEdit" />
         <template v-else>
           <div v-if="off" class="row">
             <PhMoonStars weight="duotone" size="28" />
@@ -44,7 +53,7 @@ async function close() {
           </BaseButton>
         </template>
       </BaseCard>
-      <BaseCard :title="editing ? DAY.edit : DAY.add">
+      <BaseCard id="day-form" class="day-form" :title="editing ? DAY.edit : DAY.add">
         <EntryForm
           ref="form"
           :date="date"
@@ -58,3 +67,10 @@ async function close() {
     </template>
   </BaseSheet>
 </template>
+
+<style scoped>
+/* Clear of the head of the sheet, which stays in view and may be two lines tall. */
+.day-form {
+  scroll-margin-top: 6.2rem;
+}
+</style>

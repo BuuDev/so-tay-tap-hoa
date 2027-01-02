@@ -2,11 +2,12 @@
 // S7: when the line about a new version comes up.
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { APP } from './app.texts'
 
 enableAutoUnmount(afterEach)
 vi.mock('../../composition/sync', () => ({ sync: null, AuthError: class extends Error {} }))
 
-const LINE = 'Ứng dụng có bản mới. Những gì đã ghi vẫn còn nguyên.'
+const LINE = APP.newVersion
 
 const setVisibility = async (state: 'visible' | 'hidden') => {
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: state })
@@ -50,6 +51,9 @@ afterEach(() => {
 })
 
 describe('S7 when it shows', () => {
+  it('says there is a new version and that the book is whole', () => {
+    expect(LINE).toBe('Ứng dụng có bản mới, sổ vẫn còn nguyên.')
+  })
   const moments: [string, () => Promise<void>][] = [
     ['another tab is opened', () => app.tab('Năm')],
     ['the app comes back to the front', comeBack],
@@ -97,14 +101,14 @@ describe('S7 while something is half typed', () => {
     ['today-note', 'chị Tư', ''],
   ])('holds back for the Today draft (%s), until the move after it is emptied', async (id, text, none) => {
     await app.newVersion()
-    await app.wrapper.get(`input#${id}`).setValue(text)
+    await app.wrapper.get(`#${id}`).setValue(text)
     await comeBack()
     expect(app.shown()).toBe(false)
     await app.tab('Năm')
     expect(app.shown()).toBe(false)
     await app.tab('Hôm nay')
     expect(app.shown()).toBe(false)
-    await app.wrapper.get(`input#${id}`).setValue(none)
+    await app.wrapper.get(`#${id}`).setValue(none)
     await flushPromises()
     expect(app.shown()).toBe(false)
     await app.tab('Năm')
@@ -112,7 +116,7 @@ describe('S7 while something is half typed', () => {
   })
   it('holds back while the cursor is in a box, until the return after it has left', async () => {
     await app.newVersion()
-    const box = app.wrapper.get<HTMLInputElement>('input#today-note').element
+    const box = app.wrapper.get<HTMLTextAreaElement>('textarea#today-note').element
     box.focus()
     await comeBack()
     expect(app.shown()).toBe(false)
@@ -127,7 +131,7 @@ describe('S7 while something is half typed', () => {
     async (id) => {
       await app.tab('Cài đặt')
       await app.newVersion()
-      const box = app.wrapper.get(`input#${id}`)
+      const box = app.wrapper.get(`#${id}`)
       await box.setValue('123')
       await comeBack()
       expect(app.shown()).toBe(false)

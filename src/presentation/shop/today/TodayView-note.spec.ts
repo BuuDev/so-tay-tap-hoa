@@ -20,7 +20,7 @@ const load = async () => {
   const store = await import('../../../composition/shop')
   store.commitEntries([entry('plain', 111_000, ''), entry('noted', 222_000, 'chị Tư lấy gạo')], 'ok')
   const wrapper = mount((await import('./TodayView.vue')).default, { attachTo: document.body })
-  const note = () => wrapper.get<HTMLInputElement>('input#today-note')
+  const note = () => wrapper.get<HTMLTextAreaElement>('textarea#today-note')
   const isOpen = () => (note().element.closest('details') as HTMLDetailsElement).open
   const press = async (name: string, within?: string) => {
     const row = within ? wrapper.findAll('li').find((li) => li.text().includes(within)) : wrapper

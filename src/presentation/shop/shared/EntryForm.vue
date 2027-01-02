@@ -1,8 +1,16 @@
 <script setup lang="ts">
 import { PhCheckCircle } from '@phosphor-icons/vue'
+import { useTemplateRef } from 'vue'
 import type { EntryDraft } from '../../../composition/shop'
 import type { Entry } from '../../../domain/revenue'
-import { BaseButton, BaseField, DisclosureBox, SegmentedControl, TextInput } from '../../shared/components'
+import {
+  ActionRow,
+  BaseButton,
+  BaseField,
+  DisclosureBox,
+  LongTextInput,
+  SegmentedControl,
+} from '../../shared/components'
 import AmountInput from './AmountInput.vue'
 import { ENTRY_FORM } from './entry.texts'
 import { METHODS } from './methods'
@@ -17,31 +25,43 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ saved: []; cancel: [] }>()
 
-const { fields, leftover, noteOpen, mayClose, submit } = useEntryForm(props, () => emit('saved'))
+const amountBox = useTemplateRef<InstanceType<typeof AmountInput>>('amountBox')
+const { fields, noAmount, leftover, noteOpen, mayClose, submit } = useEntryForm(
+  props,
+  () => emit('saved'),
+  () => void amountBox.value?.focus(),
+)
 defineExpose({ mayClose })
 </script>
 
 <template>
   <form class="entry-form" @submit.prevent="submit">
-    <AmountInput :id="`${idPrefix}-amount`" v-model="fields.amount" :label="ENTRY_FORM.amount" quick />
+    <AmountInput
+      :id="`${idPrefix}-amount`"
+      ref="amountBox"
+      v-model="fields.amount"
+      :label="ENTRY_FORM.amount"
+      :error="noAmount ? ENTRY_FORM.noAmount : undefined"
+      quick
+    />
 
     <BaseField :label="ENTRY_FORM.method" group>
       <SegmentedControl v-model="fields.method" :options="METHODS" />
     </BaseField>
 
     <p v-if="leftover && !editing" class="leftover">{{ ENTRY_FORM.leftover }}</p>
-    <div class="row">
-      <BaseButton type="submit" variant="primary" size="lg" class="grow">
+    <ActionRow>
+      <BaseButton v-if="editing" size="lg" @click="emit('cancel')">{{ ENTRY_FORM.cancelChange }}</BaseButton>
+      <BaseButton type="submit" variant="primary" size="lg">
         <template #icon><PhCheckCircle weight="duotone" /></template>
         {{ editing ? ENTRY_FORM.saveChange : ENTRY_FORM.write }}
       </BaseButton>
-      <BaseButton v-if="editing" size="lg" @click="emit('cancel')">{{ ENTRY_FORM.cancelChange }}</BaseButton>
-    </div>
+    </ActionRow>
 
     <!-- After the button: seldom needed, and they would push the button out of view. -->
     <p v-if="!editing" class="muted small">{{ ENTRY_FORM.methodHint }}</p>
     <DisclosureBox class="note" :title="ENTRY_FORM.noteTitle" :open="noteOpen">
-      <TextInput :id="`${idPrefix}-note`" v-model="fields.note" maxlength="200" :aria-label="ENTRY_FORM.note" />
+      <LongTextInput :id="`${idPrefix}-note`" v-model="fields.note" maxlength="200" :aria-label="ENTRY_FORM.note" />
     </DisclosureBox>
   </form>
 </template>
@@ -57,7 +77,6 @@ defineExpose({ mayClose })
   --card-pad: 0.6rem;
   --text-lg: 1rem;
   border-radius: var(--radius-control);
-  box-shadow: none;
 }
 .leftover {
   font-weight: 600;

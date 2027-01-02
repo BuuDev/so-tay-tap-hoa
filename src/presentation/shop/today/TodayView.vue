@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { nextTick } from 'vue'
 import { entries, openSignIn, today, todayDraft } from '../../../composition/shop'
 import { formatVnd, type Entry } from '../../../domain/revenue'
 import { BaseCard, StatRow } from '../../shared/components'
+import { scrollMotion } from '../../shared/scrollMotion'
 import { bookPlace, hasNoPhone, stuckChanges } from '../shared/bookPlace'
 import { openPart } from '../shared/openPart'
 import { leaveScreen } from '../shared/unfinished'
@@ -20,9 +22,12 @@ const { taxDue, backupDue, hasAccounts, suggestInstall, hideInstallHint, openTax
 
 const signIn = () => leaveScreen(openSignIn)
 
-function startEdit(entry: Entry) {
+async function startEdit(entry: Entry) {
   editing.value = entry
-  document.getElementById('today-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  // Safari gives up a smooth scroll when the page changes under it, as the form does.
+  await nextTick()
+  const form = document.getElementById('today-form')
+  form?.scrollIntoView({ behavior: scrollMotion(form), block: 'start' })
 }
 </script>
 

@@ -1,5 +1,5 @@
 import { computed, reactive, ref, watch, type ComputedRef, type Ref } from 'vue'
-import { notify, recordEntry, type EntryDraft } from '../../../composition/shop'
+import { recordEntry, type EntryDraft } from '../../../composition/shop'
 import type { Entry } from '../../../domain/revenue'
 import { ENTRY_FORM } from './entry.texts'
 import { guardEdit, holdWhile, mayDrop, mayDropEdit, type UnsavedEdit } from './unfinished'
@@ -13,14 +13,16 @@ export interface EntryFormProps {
 
 export interface EntryFormModel {
   fields: ComputedRef<EntryDraft>
+  /** Writing was tried without an amount; over as soon as there is one. */
+  noAmount: Ref<boolean>
   leftover: Ref<boolean>
   noteOpen: Ref<boolean>
   mayClose: () => Promise<boolean>
   submit: () => void
 }
 
-/** Typing one entry and writing it to the book. `onSaved` runs once it is there. */
-export function useEntryForm(props: EntryFormProps, onSaved: () => void): EntryFormModel {
+/** Typing one entry and writing it to the book. `onSaved` runs once it is there, `onNoAmount` when there is none to write. */
+export function useEntryForm(props: EntryFormProps, onSaved: () => void, onNoAmount: () => void): EntryFormModel {
   const own = reactive<EntryDraft>({ amount: 0, method: 'cash', note: '' })
   const fields = computed(() => (props.draft && !props.editing ? props.draft : own))
   watch(
@@ -28,6 +30,12 @@ export function useEntryForm(props: EntryFormProps, onSaved: () => void): EntryF
     (entry) =>
       Object.assign(own, { amount: entry?.amount ?? 0, method: entry?.method ?? 'cash', note: entry?.note ?? '' }),
     { immediate: true },
+  )
+
+  const noAmount = ref(false)
+  watch(
+    () => [fields.value.amount, props.editing],
+    () => (noAmount.value = false),
   )
 
   /** The note is folded away until asked for, unless there is one already. */
@@ -66,10 +74,12 @@ export function useEntryForm(props: EntryFormProps, onSaved: () => void): EntryF
 
   function submit(): void {
     // Puts the phone's keyboard away, which would otherwise cover the message that follows.
-    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+    const box = document.activeElement
+    if (box instanceof HTMLInputElement || box instanceof HTMLTextAreaElement) box.blur()
     const typed = fields.value
     if (typed.amount <= 0) {
-      notify('error', ENTRY_FORM.noAmount)
+      noAmount.value = true
+      onNoAmount()
       return
     }
     const text = (props.editing ? ENTRY_FORM.changed : ENTRY_FORM.written)(typed.amount, props.date)
@@ -79,5 +89,5 @@ export function useEntryForm(props: EntryFormProps, onSaved: () => void): EntryF
     onSaved()
   }
 
-  return { fields, leftover, noteOpen, mayClose, submit }
+  return { fields, noAmount, leftover, noteOpen, mayClose, submit }
 }

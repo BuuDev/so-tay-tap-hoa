@@ -30,7 +30,7 @@ const load = async () => {
     await flushPromises()
   }
   const addFigure = async () => {
-    const buttons = wrapper.findAll('button').filter((b) => b.text().includes('Thêm số nữa'))
+    const buttons = wrapper.findAll('button').filter((b) => b.text().includes('Thêm số'))
     expect(buttons).toHaveLength(1)
     await buttons[0]?.trigger('click')
     await flushPromises()
@@ -55,7 +55,7 @@ afterEach(() => {
   Reflect.deleteProperty(document, 'hidden')
 })
 
-describe('R11 "Thêm số nữa"', () => {
+describe('R11 "Thêm số"', () => {
   it.each([
     ['500', '500+'],
     ['500+300', '500+300+'],
@@ -128,9 +128,8 @@ describe('R11 leaving halfway', () => {
   })
 })
 
-describe('S8 "Thêm số nữa" is out of sight for an empty box', () => {
-  const visible = () =>
-    g.wrapper.findAll('button').filter((b) => b.text().includes('Thêm số nữa') && b.isVisible()).length
+describe('S8 "Thêm số" is out of sight for an empty box', () => {
+  const visible = () => g.wrapper.findAll('button').filter((b) => b.text().includes('Thêm số') && b.isVisible()).length
 
   it('shows only while the box holds something', async () => {
     await g.typing('nb-cash-0', '')

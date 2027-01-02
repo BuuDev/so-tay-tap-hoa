@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PhMoonStars } from '@phosphor-icons/vue'
 import { computed } from 'vue'
-import { formatNumber, formatVnd, type NotebookRow, type PaymentMethod } from '../../../../domain/revenue'
+import { formatVnd, type NotebookRow } from '../../../../domain/revenue'
 import { METHODS } from '../../shared/methods'
 import { NOTEBOOK, TABLE } from './notebook.texts'
 import NotebookCell from './NotebookCell.vue'
@@ -11,13 +11,6 @@ const props = defineProps<{ row: NotebookRow; index: number; boxes: NotebookBoxe
 const emit = defineEmits<{ markOff: [off: boolean] }>()
 
 const typedSum = computed(() => props.boxes.typedSum(props.row))
-
-/** The figures a box holds, or its amount in full; the sum being typed is shown on its own line instead. */
-function below(method: PaymentMethod): string {
-  const { amount, parts } = props.row[method]
-  if (amount === 0 || (typedSum.value && props.boxes.isLast(props.row, method))) return ''
-  return parts.length > 1 ? parts.map(formatNumber).join(' + ') : formatVnd(amount)
-}
 </script>
 
 <template>
@@ -50,7 +43,7 @@ function below(method: PaymentMethod): string {
         :text="boxes.textOf(row, method.value)"
         :unreadable="boxes.isUnreadable(row, method.value)"
         :last="boxes.isLast(row, method.value)"
-        :below="below(method.value)"
+        :below="boxes.below(row, method.value)"
         @focused="boxes.focus(row, method.value, $event)"
         @typed="boxes.type(row, method.value, $event)"
         @left="boxes.leave(row, method.value)"

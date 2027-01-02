@@ -9,7 +9,7 @@ const shown = computed(() => METHODS.find((option) => option.value === props.met
 </script>
 
 <template>
-  <StatusBadge v-if="shown" :tone="shown.tone === 'info' ? 'info' : 'ok'">
+  <StatusBadge v-if="shown" nowrap :tone="shown.tone === 'info' ? 'info' : 'ok'">
     <template #icon><component :is="shown.icon" weight="duotone" /></template>
     {{ shown.label }}
   </StatusBadge>

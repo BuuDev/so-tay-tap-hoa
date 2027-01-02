@@ -11,7 +11,6 @@ import {
   type YearSummary,
 } from '../../../domain/revenue'
 import { openPart } from '../shared/openPart'
-import { leaveScreen } from '../shared/unfinished'
 import { TODAY } from './today.texts'
 
 export interface TodayViewModel {
@@ -46,9 +45,10 @@ export function useTodayView(): TodayViewModel {
   const monthTotal = computed(() => summary.value.months[month.value - 1]?.total ?? 0)
 
   async function pickDay(day: 'today' | 'yesterday' | 'other') {
-    // Pressing the day already shown drops nothing, so there is nothing to ask.
-    if (day === todayDraft.day) return
-    if (day !== 'other') return await leaveScreen(() => (todayDraft.day = day))
+    if (day !== 'other') {
+      todayDraft.day = day
+      return
+    }
     await openPart('month', 'calendar', () => {
       viewMonth.value = today.value.slice(0, 7)
       // The copying table, if that is where the person left off, has no calendar to pick from.

@@ -14,11 +14,11 @@ const emit = defineEmits<{ prev: []; next: [] }>()
 
 <template>
   <div class="base-switcher">
-    <button type="button" class="step" :aria-label="prevLabel" :disabled="prevDisabled" @click="emit('prev')">
+    <button type="button" class="step pressable" :aria-label="prevLabel" :disabled="prevDisabled" @click="emit('prev')">
       <PhCaretLeft weight="bold" aria-hidden="true" />
     </button>
     <strong class="label" aria-live="polite">{{ label }}</strong>
-    <button type="button" class="step" :aria-label="nextLabel" :disabled="nextDisabled" @click="emit('next')">
+    <button type="button" class="step pressable" :aria-label="nextLabel" :disabled="nextDisabled" @click="emit('next')">
       <PhCaretRight weight="bold" aria-hidden="true" />
     </button>
   </div>
@@ -49,7 +49,7 @@ const emit = defineEmits<{ prev: []; next: [] }>()
   height: max(var(--tap, 44px), var(--control-h-sm, 2.6rem));
   padding: 0;
   border: var(--border-thin, 1px) solid currentColor;
-  border-radius: var(--radius-control, 14px);
+  border-radius: var(--radius-control, 12px);
   background: none;
   color: inherit;
 }

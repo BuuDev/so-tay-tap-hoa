@@ -32,4 +32,28 @@ describe('AskDialog', () => {
     }
     expect(wrapper.emitted('answer')).toEqual([[false], [true]])
   })
+  it.each([{}, { danger: true }])('has its two answers and no button to close it besides: %j', (over) => {
+    expect(
+      open(over)
+        .findAll('button')
+        .map((b) => b.text()),
+    ).toEqual(['Không', question.yes])
+  })
+  it('takes Esc for a no', async () => {
+    const wrapper = open()
+    await wrapper.get('dialog').trigger('cancel')
+    expect(wrapper.emitted('answer')).toEqual([[false]])
+  })
+  // The one that declines is written first, so `wrap` keeps it on top and `wrap-reverse` puts the main one there.
+  it.each([
+    ['a red answer under the one that declines', { danger: true }, 'wrap', 'danger'],
+    ['the main answer of any other question on top', {}, 'wrap-reverse', 'primary'],
+  ])('stacks %s', (_name, over, wrap, look) => {
+    const wrapper = open(over)
+    const row = wrapper.get('.base-actions')
+    const css = readFileSync('src/presentation/shared/components/ActionRow.vue', 'utf8')
+    const way = (selector: string) => css.slice(css.indexOf(`${selector} {`)).match(/^[^}]*flex-wrap:\s*([\w-]+)/)?.[1]
+    expect(way(row.classes('main-last') ? '.base-actions.main-last' : '.base-actions.wrap')).toBe(wrap)
+    expect(row.findAll('button').at(-1)?.classes()).toContain(look)
+  })
 })

@@ -20,7 +20,7 @@ const load = async () => {
     }
     const pressed = (name: string) => button(name).attributes('aria-pressed')
     const amount = () => wrapper.get<HTMLInputElement>('input#today-amount')
-    const note = () => wrapper.get<HTMLInputElement>('input#today-note')
+    const note = () => wrapper.get<HTMLTextAreaElement>('textarea#today-note')
     return { wrapper, button, pressed, amount, note }
   }
   return { store, open }
