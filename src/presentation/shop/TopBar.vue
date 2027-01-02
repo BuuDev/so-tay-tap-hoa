@@ -7,7 +7,9 @@ import type { Period } from './shared/periods'
 
 defineProps<{
   title: string
-  shopName: string
+  subtitle?: string
+  /** The screen has its name on the page itself. */
+  plainTitle: boolean
   /** The way to the one before and after it then stands in the place of the title. */
   period: Period | null
   /** The screen has no tab: this button is the way out of it. */
@@ -21,8 +23,9 @@ const emit = defineEmits<{ back: [] }>()
     :class="['topbar', { 'with-back': withBack }]"
     tone="bar"
     :title="title"
-    :subtitle="shopName"
+    :subtitle="subtitle"
     :title-unseen="period !== null"
+    :plain-title="plainTitle"
   >
     <template v-if="withBack" #image>
       <BaseButton size="sm" class="back" @click="emit('back')">

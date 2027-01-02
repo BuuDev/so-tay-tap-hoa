@@ -29,7 +29,7 @@ defineExpose({ focus: () => el.value?.focus() })
   <component
     :is="isLink ? 'a' : 'button'"
     ref="el"
-    :class="['button', variant, size, { block }]"
+    :class="['button pressable', variant, size, { block }]"
     :type="isLink ? undefined : type"
     :href="isLink ? href : undefined"
     :disabled="isLink ? undefined : blocked"
@@ -52,14 +52,15 @@ defineExpose({ focus: () => el.value?.focus() })
   justify-content: center;
   gap: var(--space-3, 0.5rem);
   min-height: max(var(--tap, 44px), var(--control-h, 3rem));
-  padding: var(--space-3, 0.5rem) var(--card-pad, 1.1rem);
+  padding: var(--space-3, 0.5rem) var(--button-pad, 1.1rem);
   border: var(--border-thick, 2px) solid var(--edge);
-  border-radius: var(--radius-control, 14px);
+  border-radius: var(--radius-control, 12px);
   background: var(--fill);
   color: var(--text);
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
+  text-wrap: balance;
   text-decoration: none;
 }
 .button :deep(svg) {
@@ -70,9 +71,6 @@ defineExpose({ focus: () => el.value?.focus() })
 .button:focus-visible {
   outline: var(--focus-ring, 3px solid var(--accent));
   outline-offset: 2px;
-}
-.button:active:not(:disabled) {
-  transform: translateY(1px);
 }
 .button:disabled {
   opacity: 0.45;

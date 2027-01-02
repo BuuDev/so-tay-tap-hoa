@@ -22,7 +22,7 @@ withDefaults(
   align-items: center;
   gap: var(--space-2, 0.35rem);
   padding: var(--space-1, 0.2rem) var(--space-4, 0.7rem);
-  border-radius: var(--radius-pill, 999px);
+  border-radius: var(--radius-badge, 0.8rem);
   background: var(--surface-2);
   color: var(--ink);
   font-size: var(--text-sm, 0.88rem);

@@ -9,11 +9,14 @@ export interface TaxRulesModel {
   reset: () => void
 }
 
+/** With a comma, as the words around the box write it; `parseTaxRate` reads both. */
+const rateText = (rate: number) => rate.toLocaleString('vi-VN', { maximumFractionDigits: 10 })
+
 /** The tax rules while they are typed. */
 export function useTaxRules(saved: TaxRules): TaxRulesModel {
   const threshold = ref(saved.threshold)
-  const vatRate = ref(String(saved.vatRate))
-  const pitRate = ref(String(saved.pitRate))
+  const vatRate = ref(rateText(saved.vatRate))
+  const pitRate = ref(rateText(saved.pitRate))
 
   /** What was typed, or null when any of it cannot be a threshold or a rate. */
   function read(): TaxRules | null {
@@ -25,8 +28,8 @@ export function useTaxRules(saved: TaxRules): TaxRulesModel {
 
   function reset() {
     threshold.value = DEFAULT_RULES.threshold
-    vatRate.value = String(DEFAULT_RULES.vatRate)
-    pitRate.value = String(DEFAULT_RULES.pitRate)
+    vatRate.value = rateText(DEFAULT_RULES.vatRate)
+    pitRate.value = rateText(DEFAULT_RULES.pitRate)
   }
 
   return { threshold, vatRate, pitRate, read, reset }

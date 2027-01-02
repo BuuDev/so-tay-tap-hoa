@@ -51,10 +51,9 @@ const control = computed(() => ({
 
 <style scoped>
 .base-field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2, 0.35rem);
-  align-content: start;
 }
 .label {
   font-weight: 600;

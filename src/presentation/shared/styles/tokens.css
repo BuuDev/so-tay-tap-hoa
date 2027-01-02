@@ -24,11 +24,11 @@
   --danger-soft: #fbe9e7;
   --warn: #8a5a00;
   --warn-soft: #fff3d1;
-  --radius: 18px;
+  --radius: 14px;
   --radius-sm: 12px;
   --shadow: 0 1px 2px rgb(60 45 20 / 0.06), 0 6px 18px rgb(60 45 20 / 0.07);
-  --tabbar-h: 4.6rem;
-  --topbar-h: calc(3.2rem + env(safe-area-inset-top));
+  --tabbar-h: 3.8rem; /* without the safe area under it */
+  --topbar-h: calc(max(44px, 2.8rem) + env(safe-area-inset-top)); /* with the safe area over it */
   --side-w: 15rem;
 
   /* ----- Colours ----- */
@@ -45,6 +45,7 @@
   --line-dashed: #9aa39c;
   --toast-bg: #17382a; /* white on it 12.84:1 */
   --backdrop: rgb(20 25 20 / 0.55);
+  --bar-bg: #ffffff; /* the tabs; solid, so nothing shows through behind their names */
 
   /* ----- Type: rem, so it follows the size the person picked ----- */
   --text-tab: 0.72rem;
@@ -56,6 +57,7 @@
   --text-title: 1.45rem;
   --text-money: clamp(1.3rem, 7.4vw, 1.9rem);
   --text-amount: clamp(1.5rem, 8vw, 2rem);
+  --text-large-title: clamp(1.5rem, 8vw, 1.9rem);
 
   /* ----- Space ----- */
   --space-1: 0.2rem;
@@ -63,12 +65,17 @@
   --space-3: 0.5rem;
   --space-4: 0.7rem;
   --space-5: 1rem;
+  --gutter: 16px; /* between the edge of a phone and what stands on the page */
   --card-pad: 1.1rem;
+  --button-pad: 1.1rem;
+  --money-room: calc(100vw - 70px); /* what a card leaves for the one large figure in it */
+  --gap-tap: 12px; /* the least between two things to press */
 
   /* ----- Edges and corners ----- */
   --border-thin: 1px;
   --border-thick: 2px;
-  --radius-control: 14px;
+  --radius-control: 12px;
+  --radius-badge: 0.8rem; /* round ends on one line, a plain corner on two */
   --radius-sheet: 22px;
   --radius-pill: 999px;
 
@@ -77,10 +84,55 @@
   --control-h-sm: 2.6rem;
   --control-h: 3rem;
   --control-h-lg: 3.5rem;
+  --row-h: max(44px, 3rem);
 
   /* ----- Focus and depth ----- */
   --focus-ring: 3px solid var(--accent); /* 3.63:1 on --bg */
   --ring: 0 0 0 4px var(--primary-soft);
-  --shadow-bar: 0 -4px 16px rgb(60 45 20 / 0.08);
   --shadow-toast: 0 10px 30px rgb(0 0 0 / 0.25);
+
+  /* ----- Motion: only transform and opacity ever move ----- */
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --dur-press: 0.08s;
+  --dur-choose: 0.15s;
+  --dur-fast: 0.2s;
+  --dur-leave: 0.25s;
+  --dur-push: 0.3s;
+  --dur-sheet: 0.35s;
+  --shift-push: 24px;
+  --shift-toast: 12px;
+  --shift-sheet: 100%;
+  --press-scale: 0.97;
+  --pop-scale: 1.05;
+}
+
+/* On a phone the width belongs to figures and words, not to padding that grows with the type. */
+@media (max-width: 620px) {
+  :root {
+    --card-pad: 16px;
+    --button-pad: 0.7rem;
+  }
+}
+
+/* A card is then in one of two columns, beside the menu at the side. */
+@media (min-width: 900px) and (min-height: 501px) {
+  :root {
+    --money-room: calc(50vw - 12.2rem - 2px);
+  }
+}
+
+/* Nothing travels or changes size; what appears may still fade, shortly. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0.15s;
+    --dur-leave: 0.15s;
+    --dur-push: 0.15s;
+    --dur-sheet: 0.15s;
+    --shift-push: 0px;
+    --shift-toast: 0px;
+    --shift-sheet: 0%;
+    --press-scale: 1;
+    --pop-scale: 1;
+  }
 }

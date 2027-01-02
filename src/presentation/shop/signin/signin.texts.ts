@@ -8,16 +8,16 @@ export type SignInProblem = Exclude<AuthError['problem'], 'taken'>
 export const SIGN_IN_PROBLEMS: Record<SignInProblem, string> = {
   wrong: 'Số điện thoại hoặc mật khẩu chưa đúng. Hãy gõ lại.',
   locked: ACCOUNT_LOCKED,
-  network: 'Chưa vào được mạng. Hãy xem lại Wi-Fi hoặc 4G rồi bấm "Đăng nhập".',
+  network: 'Chưa vào được mạng. Hãy xem lại Wi-Fi hoặc 4G rồi đăng nhập lại.',
   other:
-    'Có lỗi chưa rõ nguyên nhân. Hãy đợi vài phút rồi bấm "Đăng nhập". Nếu vẫn không được, hãy liên hệ người quản trị. Sổ trên máy này không mất.',
+    'Có lỗi chưa rõ nguyên nhân. Hãy đợi vài phút rồi đăng nhập lại. Nếu vẫn không được, hãy liên hệ người quản trị. Sổ trên máy này không mất.',
 }
 
 /** What to tell the person when signing in went through but this device did not take the account's book. */
 export const NOT_ENTERED: Record<Exclude<EnterResult, 'ok' | 'unsent'>, string> = {
   declined: 'Chưa đăng nhập. Sổ trên máy này vẫn giữ nguyên. Bấm "Quay lại" để ghi sổ tiếp.',
-  unreachable: 'Chưa lấy được sổ từ tài khoản. Hãy xem lại Wi-Fi hoặc 4G rồi bấm "Đăng nhập".',
-  unsaved: 'Không lưu được sổ vào máy này, có thể bộ nhớ đã đầy. Hãy xoá bớt ảnh hoặc video rồi bấm "Đăng nhập".',
+  unreachable: 'Chưa lấy được sổ từ tài khoản. Hãy xem lại Wi-Fi hoặc 4G rồi đăng nhập lại.',
+  unsaved: 'Không lưu được sổ vào máy này, có thể bộ nhớ đã đầy. Hãy xoá bớt ảnh hoặc video rồi đăng nhập lại.',
 }
 
 /** What the screen says back, and where: under the box it is about, or above the button. */

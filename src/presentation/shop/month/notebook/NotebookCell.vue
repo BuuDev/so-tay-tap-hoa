@@ -46,6 +46,8 @@ const withBox = (act: (box: HTMLInputElement) => void) => input.value && act(inp
       @blur="emit('left')"
       @keydown="emit('pressed', $event)"
     />
+    <span v-if="unreadable" class="below bad-text">{{ TABLE.unreadable }}</span>
+    <span v-else-if="below" class="below">{{ below }}</span>
     <!--
       mousedown is held back so the box keeps the cursor and the keyboard stays up. Its room is kept while the box is
       empty, so the rows below do not move with the first figure typed.
@@ -63,8 +65,6 @@ const withBox = (act: (box: HTMLInputElement) => void) => input.value && act(inp
       <PhPlus weight="bold" />
       {{ TABLE.addFigure }}
     </button>
-    <span v-if="unreadable" class="below bad-text">{{ TABLE.unreadable }}</span>
-    <span v-else-if="below" class="below">{{ below }}</span>
   </div>
 </template>
 

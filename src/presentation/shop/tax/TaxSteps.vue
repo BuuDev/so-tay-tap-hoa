@@ -58,4 +58,10 @@ const doneCount = computed(() => props.steps.filter((step) => props.ticked.inclu
   padding: 0;
   list-style: none;
 }
+@media (max-width: 620px) {
+  .steps {
+    display: block;
+    margin-inline: 0;
+  }
+}
 </style>

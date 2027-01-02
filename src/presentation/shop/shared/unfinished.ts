@@ -33,7 +33,7 @@ export function guardEdit(edit: () => UnsavedEdit | null): void {
   onBeforeUnmount(() => edits.delete(edit))
 }
 
-/** Runs `go`, which opens another screen or another day; asks first when that would drop a changed entry. */
+/** Runs `go`, which opens another screen; asks first when that would drop a changed entry. */
 export async function leaveScreen(go: () => void): Promise<void> {
   for (const edit of edits) {
     const unsaved = edit()

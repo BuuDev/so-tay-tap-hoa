@@ -2,8 +2,10 @@ import { formatVnd } from '../../../domain/revenue'
 import { shortVnd } from '../../../domain/shared/words'
 import type { ThresholdStatus } from '../../../domain/tax'
 
-export const thresholdTitle = (threshold: number): string =>
-  `Mức phải nộp thuế: trên ${shortVnd(threshold)} đồng một năm`
+export const THRESHOLD = {
+  title: 'Mức phải nộp thuế',
+  amount: (threshold: number): string => `Trên ${shortVnd(threshold)} đồng một năm`,
+}
 
 /** Where the year stands against that amount: the part to read first, if any, and the rest. */
 export function thresholdLine(

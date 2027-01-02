@@ -63,8 +63,23 @@ li .step .mark {
 }
 @media (max-width: 620px) {
   li .step {
-    --card-pad: 0.7rem;
     --text-lg: 1rem;
+  }
+  /* A rule parts them, not a frame inside the frame of the card: the words get the whole width. */
+  li .step,
+  li .step.done {
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  li + li .step {
+    border-top: var(--border-thin) solid var(--line);
+  }
+  li .step > :deep(.head) {
+    padding: var(--space-4) 0;
+  }
+  li .step > :deep(.body) {
+    padding: 0 0 var(--space-5);
   }
 }
 </style>

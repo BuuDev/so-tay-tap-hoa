@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { PhCheckCircle, PhEquals } from '@phosphor-icons/vue'
+import { PhCheckCircle, PhEquals, PhWarning } from '@phosphor-icons/vue'
 import { formatVnd, type Totals } from '../../../../domain/revenue'
-import { BaseCard, BaseField, NoticeBar, StatRow } from '../../../shared/components'
+import { BaseCard, BaseField, MoneyText, NoticeBar, StatRow } from '../../../shared/components'
 import { METHODS } from '../../shared/methods'
 import { CHECK, TABLE } from './notebook.texts'
 import { useNotebookCheck } from './useNotebookCheck'
@@ -51,11 +51,11 @@ const boxOf = (event: Event) => event.target as HTMLInputElement
     </BaseField>
     <NoticeBar v-if="gap === 0" tone="ok">
       <template #icon><PhCheckCircle weight="duotone" /></template>
-      <strong>{{ CHECK.matches }}</strong> {{ CHECK.matchesMore(totals.total) }}
+      <strong>{{ CHECK.matches }}</strong> <MoneyText :text="CHECK.matchesMore(totals.total)" />
     </NoticeBar>
     <NoticeBar v-else-if="gap !== null" tone="warning" :title="CHECK.differs(gap)">
-      <template #icon><PhEquals weight="duotone" /></template>
-      {{ CHECK.differsMore(totals.total, gap) }}
+      <template #icon><PhWarning weight="duotone" /></template>
+      <MoneyText :text="CHECK.differsMore(totals.total, gap)" />
     </NoticeBar>
   </BaseCard>
 </template>

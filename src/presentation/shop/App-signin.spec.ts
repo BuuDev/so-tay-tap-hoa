@@ -337,7 +337,7 @@ describe('leaving while signing in is still going on', () => {
       expect(app.wrapper.find('.toast').exists()).toBe(false)
       await app.refuse(problem)
       expect(app.store.toast.value?.kind).toBe('error')
-      expect(app.wrapper.get('.toast').text()).toBe(`${SIGN_IN_TEXTS.failed} ${SIGN_IN_PROBLEMS[problem]}`)
+      expect(app.wrapper.get('.toast .text').text()).toBe(`${SIGN_IN_TEXTS.failed} ${SIGN_IN_PROBLEMS[problem]}`)
       expect(app.store.view.value).toBe('month')
       expect(app.store.entries.value).toEqual([MINE])
     },
@@ -349,7 +349,7 @@ describe('leaving while signing in is still going on', () => {
     const asked = questionText({ code: 'join', phone: PHONE, previousPhone: '', count: 1 })
     await app.press(asked.yes, 'dialog')
     expect(app.store.toast.value?.kind).toBe('error')
-    expect(app.wrapper.get('.toast').text()).toBe(`${SIGN_IN_TEXTS.failed} ${NOT_ENTERED[result]}`)
+    expect(app.wrapper.get('.toast .text').text()).toBe(`${SIGN_IN_TEXTS.failed} ${NOT_ENTERED[result]}`)
     expect(app.store.view.value).toBe('month')
     expect(app.store.entries.value).toEqual([MINE])
     expect(app.sync.account.value).toBeNull()

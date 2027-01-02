@@ -39,13 +39,25 @@ const emit = defineEmits<{ copy: [value: GuideValue] }>()
 }
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
 }
 .code {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
+}
+@media (max-width: 620px) {
+  .field-item {
+    padding-inline: 0.5rem;
+  }
+  /* Nothing to do in these: no frame, and the words have the whole width. */
+  .field-item.auto,
+  .field-item.skip {
+    padding-inline: 0;
+    border-left: 0;
+  }
 }
 </style>

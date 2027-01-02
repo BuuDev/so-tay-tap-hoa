@@ -11,7 +11,7 @@ export type AppMessage =
   /** `count` entries were in the file; the whole book has `total` now. */
   | { code: 'restored'; count: number; total: number }
 
-/** Time to read a short line, and to read a long one or reach for its button. */
+/** Time to read a short line, and to reach for the button of one that has it. */
 const SHORT_MS = 5000
 const LONG_MS = 8000
 
@@ -42,10 +42,12 @@ export class Messages {
   readonly question: Ref<OpenQuestion | null> = ref(null)
   private toastTimer: ReturnType<typeof setTimeout> | undefined
 
+  /** Trouble stays until it is put away or another message takes its place: what to do about it is in there. */
   notify(kind: Toast['kind'], text: Toast['text'], undo?: () => void, undoKind?: UndoKind): void {
     clearTimeout(this.toastTimer)
     this.toast.value = { kind, text, undo, undoKind }
-    this.toastTimer = setTimeout(() => (this.toast.value = null), undo || kind === 'error' ? LONG_MS : SHORT_MS)
+    if (kind === 'error') return
+    this.toastTimer = setTimeout(() => (this.toast.value = null), undo ? LONG_MS : SHORT_MS)
   }
 
   /**

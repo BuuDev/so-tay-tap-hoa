@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onMounted, reactive, ref, type Ref } from 'vue'
 import { markDayOff, settings, writeNotebookCell } from '../../../../composition/shop'
 import {
+  formatNumber,
   formatVnd,
   meansDayOff,
   parseSum,
@@ -19,6 +20,7 @@ export interface NotebookBoxes {
   isUnreadable: (row: NotebookRow, method: PaymentMethod) => boolean
   textOf: (row: NotebookRow, method: PaymentMethod) => string
   typedSum: (row: NotebookRow) => { figures: string; total: string } | null
+  below: (row: NotebookRow, method: PaymentMethod) => string
   focus: (row: NotebookRow, method: PaymentMethod, input: HTMLInputElement) => void
   type: (row: NotebookRow, method: PaymentMethod, input: HTMLInputElement) => void
   leave: (row: NotebookRow, method: PaymentMethod) => void
@@ -51,6 +53,19 @@ export function useNotebookBoxes(rows: Ref<NotebookRow[]>): NotebookBoxes {
       figures: parts.map((part) => boxText([part], unit())).join(' + '),
       total: formatVnd(parts.reduce((a, b) => a + b, 0)),
     }
+  }
+
+  /**
+   * What the book holds for a box, in full; '' for nothing to add. A lone figure typed in full says it all by itself,
+   * and the sum being typed is shown on a line of its own.
+   */
+  function below(row: NotebookRow, method: PaymentMethod): string {
+    const { amount, parts } = row[method]
+    if (amount === 0 || (isLast(row, method) && typedSum(row))) return ''
+    // The spaces around the total do not break, so it is never torn in two.
+    if (parts.length > 1)
+      return `${parts.map(formatNumber).join(' + ')} =\u00a0${formatVnd(amount).replace(' ', '\u00a0')}`
+    return unit() === 1 ? '' : formatVnd(amount)
   }
 
   function focus(row: NotebookRow, method: PaymentMethod, input: HTMLInputElement): void {
@@ -91,7 +106,11 @@ export function useNotebookBoxes(rows: Ref<NotebookRow[]>): NotebookBoxes {
     // Days marked closed have no boxes, so keep going until a day that has one.
     for (let i = index + step; i >= 0 && i < rows.value.length; i += step) {
       const next = document.getElementById(boxId(method, i))
-      if (next) return next.focus()
+      if (!next) continue
+      next.focus()
+      // Not every browser brings it out from under the bars that stay in view.
+      next.scrollIntoView({ block: 'nearest' })
+      return
     }
     ;(event.target as HTMLInputElement).blur()
   }
@@ -111,7 +130,7 @@ export function useNotebookBoxes(rows: Ref<NotebookRow[]>): NotebookBoxes {
     for (const key of Object.keys(unreadable)) delete unreadable[key]
   }
 
-  return { isLast, isUnreadable, textOf, typedSum, focus, type, leave, press, addFigure, forget }
+  return { isLast, isUnreadable, textOf, typedSum, below, focus, type, leave, press, addFigure, forget }
 }
 
 /** Leaves the box being typed in, which saves it, when the page goes away: the phone may never bring it back. */

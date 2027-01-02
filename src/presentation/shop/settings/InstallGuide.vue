@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { PhDeviceMobile, PhDotsThree, PhExport } from '@phosphor-icons/vue'
-import { DisclosureBox } from '../../shared/components'
 import { INSTALL_TEXTS, type CarryOver } from './installGuide.texts'
+import SettingsFold from './SettingsFold.vue'
 
 /** `carry`: what to do about the book already here; null while there is none. */
 defineProps<{ carry: CarryOver | null }>()
 </script>
 
 <template>
-  <DisclosureBox :title="INSTALL_TEXTS.title">
+  <SettingsFold :title="INSTALL_TEXTS.title">
     <template #icon><PhDeviceMobile weight="duotone" aria-hidden="true" /></template>
     <div v-if="carry" class="guide-part">
       <strong>{{ carry.first.title }}</strong>
@@ -34,7 +34,7 @@ defineProps<{ carry: CarryOver | null }>()
     <p>
       <strong>{{ INSTALL_TEXTS.mac }}</strong> {{ INSTALL_TEXTS.macStep }}
     </p>
-  </DisclosureBox>
+  </SettingsFold>
 </template>
 
 <style scoped>

@@ -13,11 +13,14 @@ export const FONT_SCALES: { value: FontScale; label: string }[] = [
 export const spokenTime = (time: ReminderTime): string =>
   time.replace(':', '\u00a0giờ\u00a0').replace('\u00a0giờ\u00a000', '\u00a0giờ')
 
+/** Under the title of a part that is folded away. */
+export const FOLD_TEXTS = { pressToOpen: 'Bấm để mở', pressToFold: 'Bấm để thu gọn' } as const
+
 export const REMINDER_TEXTS = {
   title: 'Nhắc ghi sổ mỗi ngày',
   hint: 'Đến giờ đã chọn, điện thoại tự nhắc "Ghi tiền bán hàng hôm nay", ngày nào cũng nhắc. Đặt ở máy nào thì máy đó nhắc, nên hãy đặt trên điện thoại.',
   time: 'Nhắc vào lúc',
-  set: (time: ReminderTime) => `Đặt nhắc lúc ${spokenTime(time)}`,
+  set: 'Đặt nhắc',
   notes: [
     'Bấm nút trên, điện thoại mở phần Lịch và hỏi có thêm không: bấm "Thêm" (hoặc "Thêm tất cả").',
     'Muốn đổi giờ: mở ứng dụng Lịch, xoá lời nhắc cũ (chọn "Xoá tất cả sự kiện tương lai"), rồi đặt lại ở đây.',

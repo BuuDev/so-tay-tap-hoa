@@ -12,10 +12,8 @@ export const YEAR = {
 export const CHART = {
   title: 'Tiền bán được từng tháng',
   none: (year: number): string => `Năm ${year} chưa ghi khoản nào.`,
-  shown: (month: number, picked: boolean): string => `${picked ? 'Đang xem' : 'Tháng cao nhất'}: tháng ${month}`,
-  label: 'Biểu đồ cột, bấm vào một tháng để xem số',
-  bar: (month: number, total: number): string => `Tháng ${month}: ${formatVnd(total)}`,
-  guide: 'Số dưới mỗi cột là tháng. Bấm vào cột để xem số tiền.',
+  best: (month: number): string => `Tháng cao nhất: tháng ${month}`,
+  label: 'Biểu đồ cột tiền bán được từng tháng. Số tiền từng tháng có ở phần "Bảng 12 tháng".',
 }
 
 const AGAINST_NOTEBOOK: Record<NotebookMatch, (apart: string) => string> = {

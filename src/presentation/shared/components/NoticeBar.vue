@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MoneyText from './MoneyText.vue'
 import { PhX } from '@phosphor-icons/vue'
 import BaseButton from './BaseButton.vue'
 
@@ -10,6 +11,8 @@ withDefaults(
     live?: boolean
     /** Puts a cross at the end, read out as this. Left out, the notice cannot be closed. */
     closeLabel?: string
+    /** What can be pressed stands beside the words, where there is room, instead of under them. */
+    inline?: boolean
   }>(),
   { tone: 'info', title: undefined, closeLabel: undefined },
 )
@@ -17,12 +20,11 @@ const emit = defineEmits<{ close: [] }>()
 </script>
 
 <template>
-  <div :class="['base-notice', tone]" :role="live ? (tone === 'error' ? 'alert' : 'status') : undefined">
+  <div :class="['base-notice', tone, { inline }]" :role="live ? (tone === 'error' ? 'alert' : 'status') : undefined">
     <slot name="icon" />
     <div class="body">
-      <strong v-if="title">{{ title }}</strong>
+      <strong v-if="title"><MoneyText :text="title" /></strong>
       <div v-if="$slots.default" :class="{ small: title }"><slot /></div>
-      <div v-if="$slots.actions" class="actions"><slot name="actions" /></div>
     </div>
     <BaseButton
       v-if="closeLabel"
@@ -34,12 +36,14 @@ const emit = defineEmits<{ close: [] }>()
     >
       <template #icon><PhX weight="bold" aria-hidden="true" /></template>
     </BaseButton>
+    <div v-if="$slots.actions" class="actions"><slot name="actions" /></div>
   </div>
 </template>
 
 <style scoped>
 .base-notice {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-4, 0.7rem);
   padding: var(--space-4, 0.7rem) var(--space-5, 1rem);
@@ -52,7 +56,7 @@ const emit = defineEmits<{ close: [] }>()
 }
 .body {
   display: grid;
-  flex: 1;
+  flex: 1 1 0;
   gap: var(--space-1, 0.2rem);
   min-width: 0;
   overflow-wrap: break-word;
@@ -62,9 +66,28 @@ const emit = defineEmits<{ close: [] }>()
 }
 .actions {
   display: flex;
+  flex: 1 0 100%;
   flex-wrap: wrap;
-  gap: var(--space-3, 0.5rem);
-  margin-top: var(--space-2, 0.35rem);
+  gap: var(--gap-tap, 12px);
+}
+.inline {
+  align-items: center;
+}
+.inline > .body {
+  flex: 1 1 5.5rem;
+}
+.inline > .actions {
+  flex: 0 1 auto;
+  margin-left: auto;
+}
+/* On a phone they share the whole width of the notice, under its picture too. */
+@media (max-width: 620px) {
+  .base-notice {
+    padding-inline: var(--card-pad, 1.1rem);
+  }
+  .actions > :deep(*) {
+    flex: 1 1 auto;
+  }
 }
 .base-notice .close {
   flex: none;

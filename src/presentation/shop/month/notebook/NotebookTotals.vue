@@ -24,7 +24,7 @@ defineProps<{ month: number; total: number; progress: MonthProgress }>()
 /* One thin line: everything it covers is a day that cannot be seen. */
 .bar {
   position: sticky;
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 0.3rem);
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
   z-index: 3;
   display: flex;
   align-items: baseline;
@@ -34,6 +34,8 @@ defineProps<{ month: number; total: number; progress: MonthProgress }>()
   border-radius: var(--radius-sm);
   background: var(--primary-dark);
   color: var(--on-solid);
+  /* Covers the strip down to the tabs, where slices of the rows would show. */
+  box-shadow: 0 0.4rem 0 var(--bg);
   font-size: min(var(--text-sm), 4.6vw);
   white-space: nowrap;
 }
@@ -49,6 +51,7 @@ defineProps<{ month: number; total: number; progress: MonthProgress }>()
 @media (min-width: 900px) and (min-height: 501px) {
   .bar {
     bottom: 0.8rem;
+    box-shadow: none;
   }
 }
 </style>

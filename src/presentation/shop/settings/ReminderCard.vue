@@ -24,7 +24,7 @@ const time = ref<ReminderTime>(DEFAULT_REMINDER_TIME)
     </BaseField>
     <BaseButton variant="primary" size="lg" :href="`./${reminderFile(time)}`">
       <template #icon><PhBellRinging weight="duotone" aria-hidden="true" /></template>
-      {{ REMINDER_TEXTS.set(time) }}
+      {{ REMINDER_TEXTS.set }}
     </BaseButton>
     <ul class="notes small">
       <li v-for="note in REMINDER_TEXTS.notes" :key="note">{{ note }}</li>

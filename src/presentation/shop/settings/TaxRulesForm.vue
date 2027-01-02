@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { PhGear } from '@phosphor-icons/vue'
 import type { TaxRules } from '../../../domain/tax'
-import { BaseButton, BaseField, DisclosureBox, TextInput } from '../../shared/components'
+import { BaseButton, BaseField, TextInput } from '../../shared/components'
 import AmountInput from '../shared/AmountInput.vue'
 import { RULES_TEXTS } from './settings.texts'
+import SettingsFold from './SettingsFold.vue'
 import { useTaxRules } from './useTaxRules'
 
 const props = defineProps<{ saved: TaxRules }>()
@@ -18,7 +19,7 @@ function resetAndSave() {
 </script>
 
 <template>
-  <DisclosureBox :title="RULES_TEXTS.title">
+  <SettingsFold :title="RULES_TEXTS.title">
     <template #icon><PhGear weight="duotone" aria-hidden="true" /></template>
     <form class="stack" @submit.prevent="emit('save', read())">
       <p class="muted small">{{ RULES_TEXTS.hint }}</p>
@@ -34,7 +35,7 @@ function resetAndSave() {
         <BaseButton @click="resetAndSave">{{ RULES_TEXTS.reset }}</BaseButton>
       </div>
     </form>
-  </DisclosureBox>
+  </SettingsFold>
 </template>
 
 <style scoped>

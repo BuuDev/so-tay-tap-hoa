@@ -24,10 +24,10 @@ const load = async (book: Entry[] = []) => {
     await found.trigger('click')
     await flushPromises()
   }
-  const has = (id: string) => wrapper.find(`input#${id}`).exists()
-  const value = (id: string) => wrapper.get<HTMLInputElement>(`input#${id}`).element.value
+  const has = (id: string) => wrapper.find(`#${id}`).exists()
+  const value = (id: string) => wrapper.get<HTMLInputElement>(`#${id}`).element.value
   const type = async (id: string, text: string) => {
-    await wrapper.get(`input#${id}`).setValue(text)
+    await wrapper.get(`#${id}`).setValue(text)
     await flushPromises()
   }
   const esc = async () => {

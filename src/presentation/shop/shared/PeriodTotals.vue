@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatVnd, type Totals } from '../../../domain/revenue'
-import { BaseCard, StatRow } from '../../shared/components'
+import { BaseCard, BigMoney, StatRow } from '../../shared/components'
 import { METHODS } from './methods'
 
 /** What a month or a year brought in, and how much of it was cash and transfer. */
@@ -11,7 +11,7 @@ defineProps<{ label: string; totals: Totals }>()
   <BaseCard class="totals-card">
     <div>
       <p class="muted small">{{ label }}</p>
-      <p class="big-money">{{ formatVnd(totals.total) }}</p>
+      <BigMoney :text="formatVnd(totals.total)" />
     </div>
     <div class="methods">
       <StatRow
@@ -41,13 +41,5 @@ defineProps<{ label: string; totals: Totals }>()
   .totals-card :deep(.label svg) {
     display: none;
   }
-}
-.big-money {
-  font-size: var(--text-money);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.15;
-  color: var(--primary-dark);
-  white-space: nowrap;
 }
 </style>

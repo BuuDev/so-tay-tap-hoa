@@ -15,7 +15,7 @@ const { month, rows, totals, progress, gap, bulkTotal, boxes, setUnit, dropBulk 
 </script>
 
 <template>
-  <DisclosureBox class="guide" :title="UNIT.titleWith(settings.typingUnit)">
+  <DisclosureBox class="guide" :title="UNIT.guide" :hint="UNIT.inUse(settings.typingUnit)">
     <template #icon><PhNotebook weight="duotone" /></template>
     <NotebookGuide />
     <UnitPicker :unit="settings.typingUnit" @pick="setUnit" />
@@ -50,6 +50,7 @@ const { month, rows, totals, progress, gap, bulkTotal, boxes, setUnit, dropBulk 
   gap: var(--space-3);
 }
 .table-card {
-  padding-top: 0;
+  /* Keeps the head, whose corners are square so no row shows past them, clear of the card's round ones. */
+  padding-top: 0.4rem;
 }
 </style>

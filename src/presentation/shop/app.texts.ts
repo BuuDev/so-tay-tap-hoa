@@ -3,7 +3,7 @@ import type { MainView } from '../../composition/shop'
 export const APP = {
   name: 'Sổ doanh thu',
   tabs: 'Các màn chính',
-  newVersion: 'Ứng dụng có bản mới. Những gì đã ghi vẫn còn nguyên.',
+  newVersion: 'Ứng dụng có bản mới, sổ vẫn còn nguyên.',
   useNewVersion: 'Dùng bản mới',
   back: 'Quay lại',
 }

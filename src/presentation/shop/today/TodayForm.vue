@@ -24,7 +24,13 @@ const DAYS: SegmentOption<'today' | 'yesterday' | 'other'>[] = [
     :title="editing ? TODAY.edit : TODAY.write"
   >
     <template #icon><PhNotePencil weight="duotone" /></template>
-    <SegmentedControl :model-value="day" :options="DAYS" @update:model-value="emit('pickDay', $event)" />
+    <!-- An entry being changed stays on its day, and the form gets the room. -->
+    <SegmentedControl
+      v-if="!editing"
+      :model-value="day"
+      :options="DAYS"
+      @update:model-value="emit('pickDay', $event)"
+    />
     <p class="muted small">{{ TODAY.writingFor(date) }}</p>
     <EntryForm
       :date="date"

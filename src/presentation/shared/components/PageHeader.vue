@@ -5,6 +5,10 @@ withDefaults(
     subtitle?: string
     /** Something else on the bar says it already: the title is then only read out. */
     titleUnseen?: boolean
+    /** The title is not the name of the screen, which stands elsewhere: it is then no heading. */
+    plainTitle?: boolean
+    /** A large title that stands on the page itself and scrolls away with it. */
+    large?: boolean
     /** 'bar' is the green strip that stays at the top of a phone's screen. */
     tone?: 'plain' | 'bar'
   }>(),
@@ -13,10 +17,10 @@ withDefaults(
 </script>
 
 <template>
-  <header :class="['header', tone, { 'title-unseen': titleUnseen }]">
+  <header :class="['header', tone, { 'title-unseen': titleUnseen, large }]">
     <slot name="image" />
     <div class="words">
-      <h1 class="title">{{ title }}</h1>
+      <component :is="plainTitle ? 'p' : 'h1'" class="title">{{ title }}</component>
       <p v-if="subtitle" class="subtitle">{{ subtitle }}</p>
     </div>
     <div v-if="$slots.default" class="side"><slot /></div>
@@ -46,6 +50,10 @@ withDefaults(
   font-weight: 700;
   line-height: 1.25;
 }
+.large .title {
+  font-size: var(--text-large-title, clamp(1.5rem, 8vw, 1.9rem));
+  line-height: 1.2;
+}
 .subtitle {
   margin: 0;
   font-size: var(--text-xs, 0.8rem);
@@ -62,7 +70,8 @@ withDefaults(
   z-index: 5;
   flex-wrap: nowrap;
   height: var(--topbar-h);
-  padding: env(safe-area-inset-top) calc(1rem + env(safe-area-inset-right)) 0 calc(1rem + env(safe-area-inset-left));
+  padding: env(safe-area-inset-top) max(var(--gutter, 16px), env(safe-area-inset-right)) 0
+    max(var(--gutter, 16px), env(safe-area-inset-left));
   background: var(--primary);
   color: var(--on-solid, #ffffff);
 }

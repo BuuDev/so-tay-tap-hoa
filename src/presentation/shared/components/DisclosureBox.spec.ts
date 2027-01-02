@@ -41,6 +41,25 @@ describe('DisclosureBox', () => {
   })
 })
 
+describe('words in brackets at the end of a title', () => {
+  const titled = (title: string) => mount(DisclosureBox, { props: { title } }).get('summary')
+  const css = readFileSync('src/presentation/shared/components/DisclosureBox.vue', 'utf8').split('<style')[1] ?? ''
+
+  it('stand in a block of their own that is not broken while it fits a line', () => {
+    const summary = titled('Mức thuế (chỉ sửa khi luật đổi)')
+    expect(summary.text()).toBe('Mức thuế (chỉ sửa khi luật đổi)')
+    const whole = summary.findAll('*').filter((el) => el.element.textContent === '(chỉ sửa khi luật đổi)')
+    expect(whole).toHaveLength(1)
+    const rules = whole[0]?.classes().map((name) => css.match(new RegExp(`\\.${name}\\s*\\{([^}]*)\\}`))?.[1] ?? '')
+    expect(rules?.join()).toMatch(/display:\s*inline-block|white-space:\s*nowrap/)
+  })
+  it.each(['Mức thuế', 'Mức (thuế) năm nay'])('are not looked for elsewhere: %s', (title) => {
+    const summary = titled(title)
+    expect(summary.text()).toBe(title)
+    expect(summary.find('.aside').exists()).toBe(false)
+  })
+})
+
 describe('a DisclosureBox inside another', () => {
   const nested = () =>
     mount(DisclosureBox, {

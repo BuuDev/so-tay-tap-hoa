@@ -25,15 +25,22 @@ withDefaults(
 </template>
 
 <style scoped>
+/*
+ * A column, not a grid: each grid inside another multiplies what Safari needs to lay a page out, and a card always
+ * stands between two of them. Measured on Today: a tenth of the time.
+ */
 .base-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: var(--space-5, 1rem);
   padding: var(--card-pad, 1.1rem);
   border: var(--border-thin, 1px) solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow);
+}
+/* A badge keeps its own width; everything else fills the card. */
+.base-card > :deep(.base-badge) {
+  align-self: flex-start;
 }
 /* What stands at the right drops under the title when there is no room beside it. */
 .head {
@@ -51,6 +58,7 @@ withDefaults(
   font-size: var(--text-lg, 1.1rem);
   font-weight: 700;
   line-height: 1.3;
+  text-wrap: balance;
 }
 .title :deep(svg) {
   flex: none;
